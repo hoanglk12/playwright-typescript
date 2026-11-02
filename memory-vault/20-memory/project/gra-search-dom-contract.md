@@ -84,4 +84,15 @@ The discovery report lists E2E-SRCH-004 as "Sites: All". That is wrong; it is 5 
 Platypus AU/NZ return fuzzy product matches for pure gibberish (46 and 7 cards for a
 27-char random string). Reads as a search-relevance defect, not a test problem. Not filed.
 
+## Live re-check for TEST-886 (2026-11-02, 8 sites × desktop + iPhone 15, 3 passes)
+- Focusing the box opens "TRENDING SEARCHES" on all 8 (0 product suggestions before typing).
+- **Skechers AU autocomplete is still broken.** Typing "Go Walk" never replaces the trending list (30s, 6/6 runs). Skechers NZ
+  shows 3 products under "RECOMMENDED RESULTS FOR "GO WALK"" plus "SEE ALL RESULTS", with no "DID YOU MEAN" or "CATEGORIES".
+- Enter and the magnifier (`div.search svg.icon`, not inside a button) land on the same page: `/search?q=<term with _ for
+  spaces>`, tab "Search results for <term>", heading `SEARCH RESULTS FOR "<TERM>"`, breadcrumb "Search Results", and the box
+  keeps the term. **Platypus NZ redirects "Nike" to `/shop/nike`** (tab "Nike | Nike Sneakers & Shoes Online | Platypus
+  Shoes NZ", box emptied) in 6/6 runs. Platypus AU stayed on `/search?q=nike`.
+- No "IN STOCK" text exists after a search. The PDP shows "Available: In Store & Online" / "Available: Online Only" 16px
+  under FIND IN STORE only after an in-stock size is picked (0 nodes before), on all 8 sites and both views.
+
 Related: [[ecommerce-storefronts]], [[test-conventions]], [[gra-storefront-tech-notes]]
