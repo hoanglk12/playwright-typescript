@@ -79,7 +79,23 @@ automating real submits on BV staging that day, overriding the discovery report'
 - **Mobile: the reviews sit in a collapsed "REVIEWS" accordion** on every brand. The star buttons still pass `isVisible()`
   while it's closed, but taps land elsewhere. Hit-test with the shadow root's `elementFromPoint`, then tap the REVIEWS
   span a finger can reach (BV's own "Reviews" heading inside the folded panel also matches the text).
-- **Recon submissions to reject in BV moderation:** `r212868-en_17930215LxkoV0cLQK` (Platypus AU, rating-only) and
-  `r227976_1__17930218mkKLR0xsd5` (Vans AU).
+- **Typed text still goes missing with `pressSequentially()` (TEST-843 probe, 2026-11-02).** The boxes show the text and
+  the title counter updates ("22/50 maximum"), yet the `progressiveSubmit.json` body often lacks `reviewtext`, `title` or
+  both. Nickname and email always arrive. Dry runs: 6/16 incomplete, then 2/16 after a 3s wait plus Tab after each field.
+  Real submits the same afternoon: 16/18 and then 8/16 incomplete. Waiting for `initiateSubmit.json` doesn't help (it
+  already returned ~2s before the form was ready). Root cause unknown. BV still accepts an incomplete request with 200
+  and shows "Completed" on Platypus, Skechers and Dr. Martens (title and review text are optional there), so a UI-only
+  check passes on a rating-only review. Vans (both required) never lost a field. The user decided on 2026-11-02 that
+  TEST-843 only needs the submit to succeed on staging, not the review content to land in BV.
+- **After a successful submit** (TEST-843, all 8 sites × desktop + iPhone 15, 2026-11-02): the pop-up stays open on the same
+  page, step 1 "Your reviews" shows a green tick, a green "Completed" label and EDIT, and the next optional step opens
+  "In progress": "Add images" (Platypus), "Add Images/Videos" (Vans), "Personal/Product Information" (Skechers, Dr. Martens).
+  An `aria-live` span says "Your response was submitted successfully for Your reviews." It isn't visible.
+- **Vans desktop submit can fail or stall.** Vans NZ desktop once got a 400 `ERROR_NOT_FOUND` "Unrecognized display code:
+  27976_1_0-en_nz" (the working code is `227976_1`) and showed "An unexpected error occurred". Vans AU desktop once took
+  over 20s. Both submitted fine on a retry, so wait up to ~45s and treat the error box as a fail.
+- **Recon submissions:** `r212868-en_17930215LxkoV0cLQK` (Platypus AU, rating-only) and `r227976_1__17930218mkKLR0xsd5`
+  (Vans AU) on 2026-10-26. The TEST-843 probe posted 18 more on 2026-11-02 with "qatest…" nicknames and
+  "qa.review.…@mailinator.com" emails. The user said they don't need tracking in BV.
 
 Related: [[gra-storefront-tech-notes]], [[gra-third-party-recon-2026-10]], [[ecommerce-pdp-page-gotchas]], [[gra-search-dom-contract]], [[gra-braintree-payment]]

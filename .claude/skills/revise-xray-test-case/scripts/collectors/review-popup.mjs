@@ -76,15 +76,10 @@ async function tap({ page, dismissPopups }, locator) {
   return 'blocked';
 }
 
-export default async function collect(ctx) {
+// Opens a rated product from the men's listing and taps its fifth review star. Returns what it
+// recorded on the way, plus the pop-up when it opened. The TEST-843 collector reuses this.
+export async function openPopup(ctx) {
   const { page, site, shot } = ctx;
-  const blocked = [];
-  await page.route(SUBMIT_REQUEST, (route) => {
-    if (/initiateSubmit/i.test(route.request().url())) return route.continue();
-    blocked.push(route.request().url().split('?')[0]);
-    return route.abort();
-  });
-
   const origin = new URL(site.url).origin;
   const brand = new URL(site.url).hostname.split('.')[0].replace(/^stag-/, '').replace(/-(au|nz)$/, '');
   const data = { listing: MEN_LISTING[brand], tried: [] };
@@ -92,7 +87,7 @@ export default async function collect(ctx) {
   await load(ctx, new URL(MEN_LISTING[brand], origin).href);
   const links = await ratedProductLinks(page);
   data.ratedOnListing = links.length;
-  if (!links.length) return { ...data, error: 'no rated product on the listing' };
+  if (!links.length) return { data: { ...data, error: 'no rated product on the listing' }, dialog: null };
 
   let stars = null;
   for (const href of links) {
@@ -107,7 +102,7 @@ export default async function collect(ctx) {
       break;
     }
   }
-  if (!stars) return { ...data, error: 'no PDP with rating stars in the reviews section' };
+  if (!stars) return { data: { ...data, error: 'no PDP with rating stars in the reviews section' }, dialog: null };
 
   data.pdp = { path: new URL(page.url()).pathname, title: await page.title() };
   data.starLabels = await stars.evaluateAll((els) => els.map((e) => e.getAttribute('aria-label') || e.textContent.trim()));
@@ -152,10 +147,24 @@ export default async function collect(ctx) {
   data.newTabs = page.context().pages().length - pagesBefore;
   if (!data.opened) {
     await shot('no-dialog');
-    return data;
+    return { data, dialog: null };
   }
+  return { data, dialog: dialog.first() };
+}
 
-  data.dialog = await dialog.first().evaluate((el) => {
+export default async function collect(ctx) {
+  const { page, shot } = ctx;
+  const blocked = [];
+  await page.route(SUBMIT_REQUEST, (route) => {
+    if (/initiateSubmit/i.test(route.request().url())) return route.continue();
+    blocked.push(route.request().url().split('?')[0]);
+    return route.abort();
+  });
+
+  const { data, dialog } = await openPopup(ctx);
+  if (!dialog) return data;
+
+  data.dialog = await dialog.evaluate((el) => {
     const r = el.getBoundingClientRect();
     return {
       box: { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) },
@@ -163,8 +172,8 @@ export default async function collect(ctx) {
       iframes: el.querySelectorAll('iframe').length,
     };
   });
-  data.aria = await dialog.first().ariaSnapshot();
-  data.text = (await dialog.first().innerText()).replace(/\n{2,}/g, '\n').split('\n').map((t) => t.trim()).filter(Boolean).slice(0, 60);
+  data.aria = await dialog.ariaSnapshot();
+  data.text = (await dialog.innerText()).replace(/\n{2,}/g, '\n').split('\n').map((t) => t.trim()).filter(Boolean).slice(0, 60);
   data.textboxes = await dialog.getByRole('textbox').evaluateAll((els) =>
     els.map((e) => ({ label: e.getAttribute('aria-label'), name: e.name, type: e.type, required: e.required || e.getAttribute('aria-required') })),
   );
@@ -175,7 +184,7 @@ export default async function collect(ctx) {
   );
   await shot('dialog');
 
-  const submit = dialog.getByRole('button', { name: /^submit$/i });
+  const submit = dialog.getByRole('button', { name: /^submit\b/i });
   if (await submit.count()) {
     await submit.first().scrollIntoViewIfNeeded().catch(() => {});
     await page.waitForTimeout(800);
