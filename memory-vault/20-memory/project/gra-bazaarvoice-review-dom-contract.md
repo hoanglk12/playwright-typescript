@@ -5,7 +5,7 @@ metadata:
   type: project
 type: project
 tags: [memory, project, ecommerce, bazaarvoice, reviews]
-last_verified: 2026-10-26
+last_verified: 2026-11-02
 ---
 
 Live-verified 2026-10-16 while implementing E2E-REV-002 (`tests/ecommerce/smoke/pdp-review-smoke.spec.ts`).
@@ -26,7 +26,9 @@ Key on rendered text via `.filter({ hasText })`, and make sure the test lands on
 ## Trap 2 — unrated PLP cards can say "0.0 out of 5 stars"
 Platypus NZ, Skechers AU and Skechers NZ render an inline rating widget on **unrated** cards reading
 "0.0 out of 5 stars. 0 reviews". Platypus AU renders nothing for unrated cards. So filtering on
-`'out of 5 stars'` picks unrated products on 3/8 sites. Rated-only filter: `/[1-9]\.\d out of 5 stars/i`
+`'out of 5 stars'` picks unrated products on 3/8 sites. **Update 2026-11-02:** the men's listing on all 8 sites,
+desktop and mobile, now has unrated cards whose widget text says "0.0 out of 5 stars" (4 to 22 per page), so the
+plain filter is wrong everywhere, not just on 3 sites. Rated-only filter: `/[1-9]\.\d out of 5 stars/i`
 (`EcommercePLPPage.nonZeroRatingPattern`, used by `getRatedInlineRatingCount()` / `clickFirstRatedProductCard()`).
 
 E2E-REV-001 (`plp-rating-smoke.spec.ts`) still uses the plain `'out of 5 stars'` filter and a 0–5 range check,
@@ -65,6 +67,18 @@ automating real submits on BV staging that day, overriding the discovery report'
   email and terms; Vans also requires title.
 - **UI after submit:** an `aria-live` span says "Your response was submitted successfully for Your reviews." Step 1 then
   shows Completed, and the optional steps (images, personal info, product rating) follow. The review is final at step 1.
+- **Pop-up per brand (TEST-844 probe, 2026-11-02, 8 sites × desktop + iPhone 15, two passes, no submit):**
+  star buttons are named "Select to rate the item with N stars. This action will open submission form." Match the
+  full prefix, because Rating Snapshot's "1 review with 5 stars." buttons are filters and also contain "with 5 stars".
+  The pop-up always opens on the same page with no iframe or new tab: a centred ~780px panel on desktop, full screen on
+  mobile. The tapped star is pre-checked ("5 out of 5 stars selected. Product is Excellent."). The heading is
+  "My Review" plus the product name on Skechers AU, Vans AU and DM AU only. Fields: Platypus Review / Review Title
+  (max 50) / Nickname* (min 4) / Email*; Skechers Review / **Review Headline** (max 120) / Nickname* (min 3) / Email*;
+  Vans Review* / Review Title* (max 120) / Nickname* (min 3) / Email*; DM Review / Review Title (max 120) / Nickname* (min 4) / Email*.
+  The AI review topics box (Vans AU, DM AU) is unreliable: DM NZ showed "Error generating topics" once.
+- **Mobile: the reviews sit in a collapsed "REVIEWS" accordion** on every brand. The star buttons still pass `isVisible()`
+  while it's closed, but taps land elsewhere. Hit-test with the shadow root's `elementFromPoint`, then tap the REVIEWS
+  span a finger can reach (BV's own "Reviews" heading inside the folded panel also matches the text).
 - **Recon submissions to reject in BV moderation:** `r212868-en_17930215LxkoV0cLQK` (Platypus AU, rating-only) and
   `r227976_1__17930218mkKLR0xsd5` (Vans AU).
 
