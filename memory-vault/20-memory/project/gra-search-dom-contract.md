@@ -95,4 +95,14 @@ Platypus AU/NZ return fuzzy product matches for pure gibberish (46 and 7 cards f
 - No "IN STOCK" text exists after a search. The PDP shows "Available: In Store & Online" / "Available: Online Only" 16px
   under FIND IN STORE only after an in-stock size is picked (0 nodes before), on all 8 sites and both views.
 
+## Results page for TEST-874 (2026-11-02, 8 sites × desktop + iPhone 15, 2 passes)
+- Terms that land on a real `/search` page on both sites of a brand: "Court Vision" (Platypus, 4–5 products), "Uno"
+  (Skechers, ~60 AU / 12 NZ), "Old Skool", "1460". An empty Enter or magnifier click never navigates.
+- Ticking the women's option ("Womens" on Platypus/Vans, "Women" on Skechers/Dr. Martens) sets the count to the option's
+  number on all 16, both passes. On mobile the Skechers AU "SEE RESULTS (N)" button lagged once (62 vs 13), so read the
+  count after the panel closes.
+- Sort By is a custom menu (inside "Filter & Sort" on phones). **Skechers NZ has no price sort** (Best Sellers, Product
+  Name: A - Z, New Arrivals); the other 7 offer "Price: Low to High". The card left sorting out. A price-order check
+  also needs a term with mixed prices and must ignore the "We think you might like" carousel cards under the grid.
+
 Related: [[ecommerce-storefronts]], [[test-conventions]], [[gra-storefront-tech-notes]]
