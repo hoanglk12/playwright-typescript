@@ -6,7 +6,7 @@ const PASSWORD = process.env.GRA_TEST_PASSWORD || 'Johncena5';
 const WRONG_PASSWORD = 'InvalidPass_00!';
 const NEW_PASSWORD = 'Resetpass9';
 
-const text = (s) => (s || '').replace(/\s+/g, ' ').trim();
+export const text = (s) => (s || '').replace(/\s+/g, ' ').trim();
 
 const CREATE_CUSTOMER = `mutation ($email: String!, $firstname: String!, $lastname: String!, $password: String!, $phone_number: String!) {
   createCustomer(input: { email: $email, firstname: $firstname, lastname: $lastname, password: $password,
@@ -26,14 +26,14 @@ async function createAccount(page, site) {
   return { inbox, email };
 }
 
-async function closePopups({ page, dismissPopups }) {
+export async function closePopups({ page, dismissPopups }) {
   await dismissPopups();
   await page.getByRole('dialog', { name: /join the crew|10% off/i }).getByRole('button', { name: 'Close popup' }).click({ timeout: 2000 }).catch(() => {});
 }
 
-const panel = (page) => page.getByRole('complementary').filter({ has: page.locator('input[name="email"], input[type="email"]') }).first();
+export const panel = (page) => page.getByRole('complementary').filter({ has: page.locator('input[name="email"], input[type="email"]') }).first();
 
-async function openAccount(ctx) {
+export async function openAccount(ctx) {
   const { page } = ctx;
   await closePopups(ctx);
   const toggle = page.getByRole('button', { name: /toggle my account/i }).filter({ visible: true }).first();
@@ -68,7 +68,7 @@ const panelState = (page) =>
 
 const panelText = (page) => panel(page).innerText().then(text).catch(() => '');
 
-async function waitForText(locator, re, ms = 30000) {
+export async function waitForText(locator, re, ms = 30000) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
     const m = (await locator.innerText().catch(() => '')).match(re);
