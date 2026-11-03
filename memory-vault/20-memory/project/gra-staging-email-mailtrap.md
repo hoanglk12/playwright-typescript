@@ -3,7 +3,7 @@ name: gra-staging-email-mailtrap
 description: "GRA staging transactional email is NOT trapped in Mailtrap — Platypus AU staging delivered a password-reset email to an external yopmail inbox in under a minute (live-verified 2026-10-28); full forgot-password E2E (TEST-884) works with any real external inbox"
 type: project
 tags: [memory, project, email, staging]
-last_verified: 2026-10-28
+last_verified: 2026-11-03
 ---
 
 ## GRA staging delivers transactional email to real external inboxes (live-verified 2026-10-28)
@@ -33,3 +33,13 @@ On Platypus AU staging, a fresh account at `qapla.reset<ts>@yopmail.com` asked f
   - On success it shows "Your password has been updated." and redirects home with the login panel open.
 - Yopmail and Mailinator inboxes are public, so anyone can read a reset link sent there. That is acceptable only for disposable accounts. Note that `createFreshAccountCredentials()` already uses `@mailinator.com`.
 - Magento reset throttling was not probed (only one request was made); see [[gra-api-testing]].
+
+## All 8 storefronts, TEST-884 probe (2026-11-03, desktop + iPhone 15, 2 passes, fresh account per run)
+- **Platypus AU/NZ and Vans AU/NZ deliver the reset email to Mailinator** within 1 to 2 minutes, and the whole flow passed 8/8 per pass. Subject "Reset your password", from "CustomerSupport", button "RESET PASSWORD", expiry line "For your security, the link will expire in 30 minutes or after you reset your password." The reset page tab title is "Set a New Password | Platypus Shoes" or "| VANS Shoes".
+- **Skechers AU/NZ and Dr. Martens AU/NZ first delivered nothing: the Magento "Email Blocker" was blocking it.** The module's settings are global and sit under General: "Enable Email Blocker" = Yes, plus "Exceptional Email Domains" (gmail.com, aol.com, outlook.com.au, accentgr.com.au, aligent.com.au, awaydigitalteams.com, ...) and "Exceptional Email Addresses". Mail to any other domain is dropped inside Magento, after the storefront shows its confirmation and GraphQL returns `true`. So the site looks fine but nothing reaches SendGrid. A 15-minute timed test showed the Vans AU control get both "Reset your password" and "Welcome to Vans Australia" within 54 s, while the Skechers and Dr. Martens inboxes got nothing at all, not even the welcome email.
+- **Fix (2026-11-03, by the user):** `mailinator.com` was added to Exceptional Email Domains on the Skechers and Dr. Martens staging admins. Straight after that, the full flow passed on all 4 sites, desktop and mobile, twice each. **If staging email stops arriving, check this list before suspecting DNS or SendGrid.** DNS was healthy throughout: SPF, MX and DKIM for six SendGrid `em*.accentgra.com` senders, and DMARC `p=reject`. GRA-5971 (July to Sept) fixed SendGrid domain authentication for all brands.
+- **Dr. Martens reset page tab title bug:** "Set a New Password | Platypus Shoes" on both AU and NZ, in 8 of 8 runs. Skechers shows "| Skechers", and the email greeting reads "You have asked to reset your Skechers password" or "...your Dr. Martens password".
+- **Vans NZ template bug:** the email says "You have asked to reset your Dr. Martens password", is signed "Dr. Martens", and asks to add "abc@vans.com.au" (a placeholder sender address). Seen in 4 of 4 runs.
+- The forgot panel's CANCEL closes the whole account panel on all 8 sites; it doesn't return to the login form. The reset page has no Cancel, only RESET.
+- Superseded yopmail try, 2026-11-03 11:06 (the blocker caused it; yopmail.com is not an exception domain either): resets were sent to `qaskxaurst816823`, `qaskxnzrst816823`, `qadrmaurst816823`, `qadrmnzrst816823` and the control `qaplaaurst816823` (all @yopmail.com). They were never read: yopmail shows an interactive Cloudflare checkbox even in a real browser, and the user chose to skip it. Open them by hand to settle whether Skechers and Dr. Martens send at all.
+- Mailinator public inboxes delete messages after about an hour, so check an inbox within minutes. An empty inbox an hour later proves nothing.
