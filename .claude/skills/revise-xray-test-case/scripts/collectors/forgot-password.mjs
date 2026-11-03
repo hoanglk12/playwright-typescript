@@ -12,7 +12,7 @@ const CREATE_CUSTOMER = `mutation ($email: String!, $firstname: String!, $lastna
   createCustomer(input: { email: $email, firstname: $firstname, lastname: $lastname, password: $password,
     phone_number: $phone_number, is_subscribed: false, loyalty_program_status: false }) { customer { email } } }`;
 
-async function createAccount(page, site) {
+export async function createAccount(page, site) {
   const inbox = `qa.${site.id.replace('-', '')}.reset${Date.now()}`;
   const email = `${inbox}@mailinator.com`;
   const headers = { 'Content-Type': 'application/json' };
@@ -54,7 +54,7 @@ export async function openAccount(ctx) {
 }
 
 // Visible headings and buttons in the account panel.
-const panelState = (page) =>
+export const panelState = (page) =>
   panel(page).evaluate((root) => {
     const vis = (el) => el.getBoundingClientRect().width > 0 && getComputedStyle(el).visibility !== 'hidden';
     const t = (el) => (el.innerText || el.value || '').replace(/\s+/g, ' ').trim();
