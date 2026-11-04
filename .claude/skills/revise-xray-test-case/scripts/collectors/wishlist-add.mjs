@@ -4,11 +4,11 @@ const MEN_LISTING = { platypus: '/shop/mens', vans: '/shop/mens', skechers: '/sh
 const MAX_PRODUCTS = 6;
 const WISH_RE = /wish\s*list/i;
 const ADD_RE = /^\s*add to wish\s*list\s*$/i;
-const HEADER_WISH = 'Toggle Wishlist';
+export const HEADER_WISH = 'Toggle Wishlist';
 const EXIT_SURVEY = 'Why did you decide to leave today?';
 const ACQUISITION_POPUP = '#popup[role="dialog"]';
 
-async function load({ page, dismissPopups }, url) {
+export async function load({ page, dismissPopups }, url) {
   await page.goto(url, { waitUntil: 'commit', timeout: 90000 });
   await page.locator('main').first().waitFor({ state: 'visible', timeout: 60000 });
   await page.waitForTimeout(3000);
@@ -49,7 +49,7 @@ const wishControls = (page) =>
       .filter((c) => c.shown);
   }, WISH_RE.source);
 
-const visibleTexts = (page) =>
+export const visibleTexts = (page) =>
   page.evaluate(() =>
     [...new Set([...document.body.querySelectorAll('a,button,h1,h2,h3,h4,p,span,label,li,div,small,strong')]
       .filter((el) => !el.children.length && el.getBoundingClientRect().width > 0 && getComputedStyle(el).visibility !== 'hidden')
@@ -57,7 +57,7 @@ const visibleTexts = (page) =>
       .filter((s) => s && s.length < 200))],
   );
 
-const headerCount = async (page) => {
+export const headerCount = async (page) => {
   const all = page.getByRole('button', { name: HEADER_WISH, exact: true });
   const out = [];
   for (let i = 0; i < (await all.count()); i++) {
@@ -67,9 +67,7 @@ const headerCount = async (page) => {
   return out;
 };
 
-export default async function collect(ctx) {
-  const { page, site, shot } = ctx;
-  const data = {};
+export async function handlePopups(page) {
   await page.addLocatorHandler(page.getByRole('heading', { name: EXIT_SURVEY }), async () => {
     await page.getByRole('button', { name: 'Close popup' }).click();
   });
@@ -81,31 +79,41 @@ export default async function collect(ctx) {
       document.querySelectorAll('[class*="bloomreach-acquisition-popup"], #overlay.visible').forEach((e) => e.remove());
     });
   });
+}
+
+// Opens the first product on the men's listing that shows a wishlist button. Records the paths tried in
+// data.tried and the product in data.product, and returns the button.
+export async function openProduct(ctx, data) {
+  const { page, site } = ctx;
+  await load(ctx, new URL(MEN_LISTING[site.id.replace(/-(au|nz)$/, '')], site.url).href);
+  // Skechers NZ desktop can still show its loading spinner here, so wait for the product cards.
+  let links = [];
+  for (let i = 0; i < 45 && !links.length; i++) {
+    links = (await productLinks(page)).slice(0, MAX_PRODUCTS);
+    if (!links.length) await page.waitForTimeout(1000);
+  }
+  data.tried = [];
+  for (const p of links) {
+    await load(ctx, new URL(p, site.url).href);
+    const candidate = page.getByRole('button', { name: ADD_RE }).filter({ visible: true }).first();
+    const found = await candidate.waitFor({ state: 'visible', timeout: 20000 }).then(() => true, () => false);
+    data.tried.push({ path: p, found });
+    if (found) {
+      data.product = { path: p, title: await page.title() };
+      return candidate;
+    }
+  }
+  throw new Error('no product page showed an Add to Wishlist button');
+}
+
+export default async function collect(ctx) {
+  const { page, site, shot } = ctx;
+  const data = {};
+  await handlePopups(page);
 
   try {
     data.homeHeader = { count: await headerCount(page), controls: (await wishControls(page)).filter((c) => c.inHeader) };
-
-    await load(ctx, new URL(MEN_LISTING[site.id.replace(/-(au|nz)$/, '')], site.url).href);
-    // Skechers NZ desktop can still show its loading spinner here, so wait for the product cards.
-    let links = [];
-    for (let i = 0; i < 45 && !links.length; i++) {
-      links = (await productLinks(page)).slice(0, MAX_PRODUCTS);
-      if (!links.length) await page.waitForTimeout(1000);
-    }
-    data.tried = [];
-    let add = null;
-    for (const p of links) {
-      await load(ctx, new URL(p, site.url).href);
-      const candidate = page.getByRole('button', { name: ADD_RE }).filter({ visible: true }).first();
-      const found = await candidate.waitFor({ state: 'visible', timeout: 20000 }).then(() => true, () => false);
-      data.tried.push({ path: p, found });
-      if (found) {
-        add = candidate;
-        data.product = { path: p, title: await page.title() };
-        break;
-      }
-    }
-    if (!add) throw new Error('no product page showed an Add to Wishlist button');
+    const add = await openProduct(ctx, data);
     data.product.name = await page.locator('h1').filter({ visible: true }).first().innerText().then((t) => t.trim(), () => null);
     data.pdpControls = await wishControls(page);
     data.counterBefore = await headerCount(page);
