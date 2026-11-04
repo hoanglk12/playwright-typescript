@@ -3,7 +3,7 @@ name: gra-staging-email-mailtrap
 description: "GRA staging transactional email is NOT trapped in Mailtrap — Platypus AU staging delivered a password-reset email to an external yopmail inbox in under a minute (live-verified 2026-10-28); full forgot-password E2E (TEST-884) works with any real external inbox"
 type: project
 tags: [memory, project, email, staging]
-last_verified: 2026-11-03
+last_verified: 2026-11-04
 ---
 
 ## GRA staging delivers transactional email to real external inboxes (live-verified 2026-10-28)
@@ -40,6 +40,7 @@ On Platypus AU staging, a fresh account at `qapla.reset<ts>@yopmail.com` asked f
 - **Fix (2026-11-03, by the user):** `mailinator.com` was added to Exceptional Email Domains on the Skechers and Dr. Martens staging admins. Straight after that, the full flow passed on all 4 sites, desktop and mobile, twice each. **If staging email stops arriving, check this list before suspecting DNS or SendGrid.** DNS was healthy throughout: SPF, MX and DKIM for six SendGrid `em*.accentgra.com` senders, and DMARC `p=reject`. GRA-5971 (July to Sept) fixed SendGrid domain authentication for all brands.
 - **Dr. Martens reset page tab title bug:** "Set a New Password | Platypus Shoes" on both AU and NZ, in 8 of 8 runs. Skechers shows "| Skechers", and the email greeting reads "You have asked to reset your Skechers password" or "...your Dr. Martens password".
 - **Vans NZ template bug:** the email says "You have asked to reset your Dr. Martens password", is signed "Dr. Martens", and asks to add "abc@vans.com.au" (a placeholder sender address). Seen in 4 of 4 runs.
+- **Re-probed 2026-11-04 (2 passes x 8 sites x desktop + iPhone 16, reset requested via `requestPasswordResetEmail`, 32/32 emails arrived):** both bugs above are still present, and Dr. Martens AU also asks to add "abc@drmartens.com.au". Platypus words the line differently from the other brands: "You are asked to have your Platypus password reset." (signed "Happy shopping, Platypus Shoes"); Skechers, Vans and Dr. Martens use "You have asked to reset your <brand> password." The TEST-884 card's "Expected brand" table lists the correct value per brand, so the Vans NZ email and the Dr. Martens reset tab title fail it until fixed.
 - The forgot panel's CANCEL closes the whole account panel on all 8 sites; it doesn't return to the login form. The reset page has no Cancel, only RESET.
 - Superseded yopmail try, 2026-11-03 11:06 (the blocker caused it; yopmail.com is not an exception domain either): resets were sent to `qaskxaurst816823`, `qaskxnzrst816823`, `qadrmaurst816823`, `qadrmnzrst816823` and the control `qaplaaurst816823` (all @yopmail.com). They were never read: yopmail shows an interactive Cloudflare checkbox even in a real browser, and the user chose to skip it. Open them by hand to settle whether Skechers and Dr. Martens send at all.
 - Mailinator public inboxes delete messages after about an hour, so check an inbox within minutes. An empty inbox an hour later proves nothing.

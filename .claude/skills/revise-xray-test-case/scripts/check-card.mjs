@@ -71,7 +71,8 @@ const banned = [
   [/\b(selector|locator|getBy\w*|querySelector|aria-label|data-testid|background-color|page object|spec file|regex)\b/i, 'framework terms'],
 ];
 for (const [pattern, label] of banned) {
-  const found = text.replace(/\biPhone\b/g, '').match(pattern);
+  // "Store Locator" is the store page's on-screen heading and tab title on every site, not the Playwright term.
+  const found = text.replace(/\biPhone\b/g, '').replace(/\bstore locator\b/gi, '').match(pattern);
   check(!found, `no ${label}${found ? ': found "' + found[0].trim() + '"' : ''}`);
 }
 
