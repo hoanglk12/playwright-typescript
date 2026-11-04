@@ -10,7 +10,7 @@ const ADDRESS = {
 };
 
 // Visible leaf texts on the whole page, so saved messages and new values show up as a difference.
-const pageTexts = (page) =>
+export const pageTexts = (page) =>
   page.evaluate(() => {
     const vis = (el) => {
       const r = el.getBoundingClientRect();
@@ -23,15 +23,15 @@ const pageTexts = (page) =>
   });
 
 // The MY DETAILS and ADDRESS BOOK sections of the page, read in order.
-const section = (texts, from, to) => {
+export const section = (texts, from, to) => {
   const a = texts.indexOf(from);
   const b = texts.indexOf(to, a + 1);
   return a < 0 ? null : texts.slice(a, b < 0 ? a + 15 : b);
 };
 
-const drawer = (page, field) => page.getByRole('complementary').filter({ has: page.locator(`input[name="${field}"]`) }).first();
+export const drawer = (page, field) => page.getByRole('complementary').filter({ has: page.locator(`input[name="${field}"]`) }).first();
 
-const drawerState = (loc) =>
+export const drawerState = (loc) =>
   loc.evaluate((root) => {
     const vis = (el) => el.getBoundingClientRect().width > 0;
     const t = (el) => (el.innerText || '').replace(/\s+/g, ' ').trim();
@@ -46,7 +46,7 @@ const drawerState = (loc) =>
     };
   });
 
-async function openDetails(page, site, email) {
+export async function openDetails(page, site, email) {
   await page.goto(new URL('/my-details', site.url).href, { waitUntil: 'domcontentloaded', timeout: 60000 });
   await page.getByText(email).first().waitFor({ timeout: 45000 });
   await page.waitForTimeout(2500);
@@ -58,25 +58,31 @@ async function logIn(page, email) {
   await p.locator('input[type="password"]').first().fill(PASSWORD);
   await p.getByRole('button', { name: /^\s*(login|log in|sign in)\s*$/i }).first().click();
   await p.waitFor({ state: 'hidden', timeout: 30000 });
+  // The panel shuts before the token is stored, and a page load in that gap lands as a guest.
+  const tokenSeen = await page
+    .waitForFunction(() => Object.keys(localStorage).some((k) => k.endsWith('signin_token')), null, { timeout: 30000 })
+    .then(() => true, () => false);
   await page.waitForTimeout(2000);
+  return tokenSeen;
 }
 
-// Returns how many logins it took. A guest opening /my-details is sent home with the login panel open,
-// which happened on the first AU desktop login of some runs.
-async function signIn(ctx) {
+// A guest opening /my-details is sent home with the login panel open, so log in again, up to 3 times.
+// Returns the account with how many logins it took and whether each one stored a sign-in token.
+export async function signIn(ctx) {
   const { page, site } = ctx;
   const account = await createAccount(page, site);
   await openAccount(ctx);
-  await logIn(page, account.email);
-  account.logins = 1;
-  try {
-    await openDetails(page, site, account.email);
-  } catch {
+  account.tokenSeen = [];
+  for (account.logins = 1; ; account.logins++) {
+    account.tokenSeen.push(await logIn(page, account.email));
+    try {
+      await openDetails(page, site, account.email);
+      return account;
+    } catch (e) {
+      if (account.logins >= 3 || new URL(page.url()).pathname.startsWith('/my-details')) throw e;
+    }
     await panel(page).locator('input[name="email"], input[type="email"]').first().waitFor({ state: 'visible', timeout: 15000 });
-    await logIn(page, account.email);
-    account.logins = 2;
   }
-  return account;
 }
 
 // The AU State box is a custom dropdown of short codes (VIC, NSW, ...), not a select. Returns the codes listed.
