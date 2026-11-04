@@ -8,7 +8,7 @@ tags: [memory, project, xray, gra-5621, revise-xray-test-case]
 last_verified: 2026-11-02
 ---
 
-When running `/revise-xray-test-case` for "next test", skip these cards in `Guideline/GRA-5621-e2e-traceability.html`.
+When running `/revise-xray-test-case` for "next test", skip these cards in `Guideline/GRA-3859-e2e-traceability.html` (renamed from `GRA-5621-e2e-traceability.html` on 2026-11-04).
 The user listed them on 2026-11-02:
 
 TEST-873, TEST-880, TEST-897, GRA-498, GRA-1041, GRA-383, GRA-382, GRA-343, GRA-336, GRA-3165, GRA-381,

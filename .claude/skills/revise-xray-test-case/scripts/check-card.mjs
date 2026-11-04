@@ -22,7 +22,7 @@ if (!htmlPath || !key) {
 }
 
 const PROPOSED = "<details class='xsteps proposed' open>";
-const PRECONDITION = 'Run every step twice: once on Desktop (browser window 1440 × 900) and once on Mobile (Phone 15 emulation).';
+const PRECONDITION = 'Run every step twice: once on Desktop (browser window 1440 × 900) and once on Mobile (iPhone 16 emulation).';
 const results = [];
 const check = (ok, message, level = 'FAIL') => results.push({ status: ok ? 'PASS' : level, message });
 // Cell and block tags become spaces so "<th>Top bar</th><th>Header bar</th>" doesn't read as "barHeader".
@@ -51,7 +51,7 @@ const summaryCount = Number((block.match(/<summary>Proposed Xray steps · (\d+) 
 
 check(/<summary>Proposed Xray steps · \d+ steps?, each run on Desktop and Mobile · drafted \d{4}-\d{2}-\d{2}/.test(block), 'summary follows the TEST-878 format');
 check(card.includes("<summary>Current Xray steps"), 'transcribed steps are renamed "Current Xray steps"');
-check(text.includes(PRECONDITION), 'precondition has the "Run every step twice ... Phone 15 emulation" sentence');
+check(text.includes(PRECONDITION), 'precondition has the "Run every step twice ... iPhone 16 emulation" sentence');
 check(block.includes('<th>#</th><th>Action</th><th>Data</th><th>Expected Result</th>'), 'steps table has #, Action, Data, Expected Result columns');
 check(rows.length > 0 && rows.every((n, i) => n === i + 1), `steps are numbered 1 to ${rows.length}`);
 check(summaryCount === rows.length, `summary step count (${summaryCount}) matches the table (${rows.length})`);

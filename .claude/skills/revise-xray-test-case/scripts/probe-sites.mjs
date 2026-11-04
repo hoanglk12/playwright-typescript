@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Runs a collector against every GRA staging storefront on Desktop (1440 x 900) and iPhone 15 (Chromium).
+// Runs a collector against every GRA staging storefront on Desktop (1440 x 900) and iPhone 16 (Chromium).
 //
 // Usage:
 //   node probe-sites.mjs <collector.mjs> [--sites platypus-au,vans-nz] [--viewports desktop,mobile]
@@ -17,10 +17,10 @@ const repoRoot = path.resolve(here, '../../../..');
 const require = createRequire(path.join(repoRoot, 'package.json'));
 const { chromium, devices } = require('@playwright/test');
 
-const { defaultBrowserType: _webkit, ...iphone15 } = devices['iPhone 15'];
+const { defaultBrowserType: _webkit, ...iphone16 } = devices['iPhone 16'];
 const VIEWPORTS = {
   desktop: { viewport: { width: 1440, height: 900 } },
-  mobile: iphone15,
+  mobile: iphone16,
 };
 
 function parseArgs(argv) {

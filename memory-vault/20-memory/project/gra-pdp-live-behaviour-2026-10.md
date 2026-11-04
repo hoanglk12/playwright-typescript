@@ -6,7 +6,7 @@ tags: [memory, project, ecommerce, pdp]
 last_verified: 2026-10-31
 ---
 
-Probed twice per site and viewport on 2026-10-31 with `.claude/skills/revise-xray-test-case/scripts/collectors/pdp.mjs` (men's listing, first shoe with colours and stock). The TEST-882 proposed steps in `Guideline/GRA-5621-e2e-traceability.html` are built on these facts.
+Probed twice per site and viewport on 2026-10-31 with `.claude/skills/revise-xray-test-case/scripts/collectors/pdp.mjs` (men's listing, first shoe with colours and stock). The TEST-882 proposed steps in `Guideline/GRA-3859-e2e-traceability.html` are built on these facts.
 
 - **Size system is a list, not gender toggle buttons.** "CHOOSE SIZE US MENS ⌄" (UK on Dr. Martens) opens US WOMENS / US MENS / EU / UK / CM (the set varies by product but always includes EU and CM). **The choice persists for the session**: after picking EU, a reload still shows EU. A test that switches it leaks into every later step in the same browser context. Contradicts the June note that Vans defaulted to CM, see [[pdp-004-005-vans-au-root-cause]].
 - **Sold-out sizes are enabled buttons.** They are drawn crossed out, but have no `disabled` attribute; in-stock ones carry the class `available`. Picking a sold-out size shows "This item is currently sold out" and NOTIFY ME. **Fixed 2026-10-31:** `getAvailableSizes()` now also requires the `available` class (field `inStockSizeClass`). Before the fix it returned sold-out sizes, and `selectFirstPurchasableSize` gave up after 3; on the Vans Old Skool, sizes 3.5, 4 and 4.5 were all sold out. After the fix, PDP-005 and PDP-007 passed on all 8 sites in Chromium with no skips.

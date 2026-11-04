@@ -1,9 +1,9 @@
 ---
 name: revise-xray-test-case
-description: Revise one test card in the GRA-5621 E2E traceability report (Guideline/GRA-5621-e2e-traceability.html) into automation-ready Xray manual steps, the way TEST-878 (Desktop - Homepage) was done. Automated scenarios are kept and Planned ones skipped, every value is confirmed on all 8 GRA staging sites on desktop and mobile, the steps are written in plain language with key text in bold, and the result is spliced into the card as a "Proposed Xray steps" block. Use this whenever the user asks to revise, rewrite, redo, clean up or update the Xray steps of a TEST-xxx or GRA-xxxx card in that report, says "do the same as TEST-878" or "next test case", or wants a card's steps made automation friendly or human readable. It edits the HTML report only; it doesn't push to Xray or Jira.
+description: Revise one test card in the GRA-3859 E2E traceability report (Guideline/GRA-3859-e2e-traceability.html, which also holds every GRA-5621 test) into automation-ready Xray manual steps, the way TEST-878 (Desktop - Homepage) was done. Automated scenarios are kept and Planned ones skipped, every value is confirmed on all 8 GRA staging sites on desktop and mobile, the steps are written in plain language with key text in bold, and the result is spliced into the card as a "Proposed Xray steps" block. Use this whenever the user asks to revise, rewrite, redo, clean up or update the Xray steps of a TEST-xxx or GRA-xxxx card in that report, says "do the same as TEST-878" or "next test case", or wants a card's steps made automation friendly or human readable. It edits the HTML report only; it doesn't push to Xray or Jira.
 ---
 
-# Revise an Xray test card in the GRA-5621 traceability report
+# Revise an Xray test card in the GRA-3859 traceability report
 
 The finished TEST-878 card is the standard. Read `references/test-878-example.html` before writing anything. It shows the exact markup, tone, level of detail and bolding the user signed off on after several rounds of corrections.
 
@@ -30,7 +30,7 @@ Every expected value in the card has to come from what the sites show today, not
    ```
    node .claude/skills/revise-xray-test-case/scripts/probe-sites.mjs <collector.mjs> --out <scratchpad>/<KEY>.json --shots <scratchpad>/<KEY>-shots [--path /some/page]
    ```
-   It reads the storefronts from `src/data/ecommerce/storefronts.ts`, loads each one at Desktop 1440 × 900 and iPhone 15 (in Chromium), and passes the collector `styles()`, `scrollToFooter()`, `dismissPopups()` and `shot()` helpers. `collectors/main-navigation.mjs` (TEST-887) shows how to walk through menus and retry a tap that a pop-up blocks.
+   It reads the storefronts from `src/data/ecommerce/storefronts.ts`, loads each one at Desktop 1440 × 900 and iPhone 16 (in Chromium), and passes the collector `styles()`, `scrollToFooter()`, `dismissPopups()` and `shot()` helpers. `collectors/main-navigation.mjs` (TEST-887) shows how to walk through menus and retry a tap that a pop-up blocks.
 3. Look at screenshots, at least one per brand, before trusting the numbers.
 4. Run it twice. Keep a check only when every site gives the same answer both times.
 
@@ -41,7 +41,7 @@ Keep a check when it has a stable anchor (a button's accessible name, a stable c
 Drop the following, and say so in chat rather than in the card:
 - CMS or campaign content: promo wording and thresholds, hero banners, campaign-coloured nav links (SALE, OUTLET, BLACK FRIDAY), footer columns, social icons, copyright lines, newsletter forms.
 - Visual-only judgements, such as whether the logo looks right.
-- Anything another GRA-5621 card already covers (search is TEST-886, navigation TEST-887, newsletter TEST-892).
+- Anything another card in the report already covers (search is TEST-886, navigation TEST-887, newsletter TEST-892).
 
 A short list of steps a test can run reliably is the goal. TEST-878 went from 12 proposed steps to 7.
 
@@ -49,7 +49,7 @@ A short list of steps a test can run reliably is the goal. TEST-878 went from 12
 
 Follow the shape of `references/test-878-example.html`:
 - `<details class='xsteps proposed' open>`, with the summary `Proposed Xray steps · N steps, each run on Desktop and Mobile · drafted YYYY-MM-DD, trimmed for automation · not yet in Xray`.
-- A precondition that ends with this sentence, word for word: "Run every step twice: once on Desktop (browser window 1440 × 900) and once on Mobile (Phone 15 emulation)." The user chose "Phone 15", so don't change it to iPhone. Guest cards start with "Use a guest session (not signed in)."
+- A precondition that ends with this sentence, word for word: "Run every step twice: once on Desktop (browser window 1440 × 900) and once on Mobile (iPhone 16 emulation)." The user chose "iPhone 16", so keep that wording. Guest cards start with "Use a guest session (not signed in)."
 - An "Expected ..." reference table, only when values differ per brand or site (colours, labels, hint text). Colours read like "Dark grey `#222222`" with a swatch span in front.
 - A steps table with the columns `#`, `Action`, `Data`, `Expected Result`, one check per step. Each step covers both views. Where desktop and mobile differ, the Expected Result says "On desktop, ..." and "On mobile, ...".
 
@@ -63,8 +63,8 @@ Writing rules (these are the user's corrections on TEST-878):
 ### 6. Splice it into the card and check it
 
 ```
-python .claude/skills/revise-xray-test-case/scripts/splice-card.py Guideline/GRA-5621-e2e-traceability.html KEY <block.html>
-node .claude/skills/revise-xray-test-case/scripts/check-card.mjs Guideline/GRA-5621-e2e-traceability.html KEY --shots <scratchpad>
+python .claude/skills/revise-xray-test-case/scripts/splice-card.py Guideline/GRA-3859-e2e-traceability.html KEY <block.html>
+node .claude/skills/revise-xray-test-case/scripts/check-card.mjs Guideline/GRA-3859-e2e-traceability.html KEY --shots <scratchpad>
 ```
 
 `splice-card.py` inserts the block above the transcribed steps and renames them "Current Xray steps". If the card already has a proposed block, it replaces it, so re-running is safe. `check-card.mjs` lints the block against the writing rules and renders the card at desktop (light) and phone (dark) widths. Fix every FAIL, then look at the screenshot yourself.
@@ -97,5 +97,5 @@ If the user asks whether a step can really be automated, prove it with a real te
 - On desktop, the Skechers, Vans and Dr. Martens footer panels only have generated class names. Read the colour from the nearest coloured ancestor of a stable link (`styles().backgroundBehind`).
 - The AU and NZ sites of a brand share a theme, but labels differ per site (MENS or MEN; "Contact Us", "Contact us" or "CONTACT US"). `storefronts.ts` already holds many of them.
 - Five sites have generic tab titles on staging ("Home page", "Homepage", "Home page nz").
-- Playwright's `iPhone 15` device defaults to WebKit. The scripts drop `defaultBrowserType` and run it in Chromium.
+- Playwright's `iPhone 16` device defaults to WebKit. The scripts drop `defaultBrowserType` and run it in Chromium.
 - The report uses CRLF line endings. The scripts keep them.

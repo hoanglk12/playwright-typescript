@@ -12,7 +12,7 @@ Create `playwright.mobile-proof.config.ts` at the repo root:
 import { defineConfig, devices } from '@playwright/test';
 import base from './playwright.config';
 
-const { defaultBrowserType: _webkit, ...iphone15 } = devices['iPhone 15'];
+const { defaultBrowserType: _webkit, ...iphone16 } = devices['iPhone 16'];
 
 export default defineConfig({
   ...base,
@@ -22,7 +22,7 @@ export default defineConfig({
   outputDir: '<scratchpad>/proof-results',
   projects: [
     { name: 'desktop-chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } } },
-    { name: 'iphone-15-chromium', use: { ...iphone15, browserName: 'chromium' } },
+    { name: 'iphone-16-chromium', use: { ...iphone16, browserName: 'chromium' } },
   ],
 });
 ```
@@ -34,7 +34,7 @@ It skips global setup and teardown because they wipe `test-results/` and the log
 | Run | Command | What it shows |
 |---|---|---|
 | Both views, all 8 sites | `npx playwright test --config=playwright.mobile-proof.config.ts <spec> --grep "<scenario IDs>"` | The check works on mobile and still works on desktop |
-| Mobile, repeated | add `--project=iphone-15-chromium --repeat-each=3` | It's stable, not a one-off pass |
+| Mobile, repeated | add `--project=iphone-16-chromium --repeat-each=3` | It's stable, not a one-off pass |
 | Control (only if code changed) | copy the fixed file to the scratchpad, restore the old line, run 2 sites on mobile, then copy the fix back | The change is what makes it pass. Expect a failure here |
 
 Run the first one in the background. 48 tests took about a minute for E2E-HOME-001 to 003.
