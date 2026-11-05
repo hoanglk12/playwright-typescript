@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TEST-904 Test Case</title>
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --card: #ffffff;
+    --ink: #1d2330;
+    --muted: #5d6677;
+    --line: #dfe3ea;
+    --label-bg: #f0f2f6;
+    --accent: #2f5fd0;
+    --chip-bg: #e8eefc;
+    --chip-ink: #2747a3;
+    --warn-bg: #fff4e0;
+    --warn-ink: #8a5300;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #14171d;
+      --card: #1c2028;
+      --ink: #e6e9ef;
+      --muted: #a2abbb;
+      --line: #313846;
+      --label-bg: #232935;
+      --accent: #7aa2ff;
+      --chip-bg: #26314d;
+      --chip-ink: #b9cbff;
+      --warn-bg: #3a2c12;
+      --warn-ink: #f3c77a;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #14171d;
+    --card: #1c2028;
+    --ink: #e6e9ef;
+    --muted: #a2abbb;
+    --line: #313846;
+    --label-bg: #232935;
+    --accent: #7aa2ff;
+    --chip-bg: #26314d;
+    --chip-ink: #b9cbff;
+    --warn-bg: #3a2c12;
+    --warn-ink: #f3c77a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.55 "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 16px 48px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    overflow: hidden;
+  }
+  .head { padding: 20px 24px; border-bottom: 1px solid var(--line); }
+  .key { color: var(--accent); font-weight: 600; text-decoration: none; font-size: 13px; letter-spacing: .02em; }
+  h1 { margin: 4px 0 0; font-size: 22px; line-height: 1.3; }
+  table { border-collapse: collapse; width: 100%; }
+  .fields > tbody > tr > th {
+    width: 190px;
+    text-align: left;
+    vertical-align: top;
+    background: var(--label-bg);
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 13px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .fields > tbody > tr > td {
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  .fields > tbody > tr:last-child > * { border-bottom: 0; }
+  .chip {
+    display: inline-block;
+    background: var(--chip-bg);
+    color: var(--chip-ink);
+    border-radius: 999px;
+    padding: 1px 10px;
+    margin: 2px 4px 2px 0;
+    font-size: 13px;
+  }
+  .flag { background: var(--warn-bg); color: var(--warn-ink); }
+  ul { margin: 0; padding-left: 20px; }
+  li + li { margin-top: 4px; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 13px; }
+  .steps-row > td { padding: 0 !important; }
+  .steps th, .steps td {
+    border-bottom: 1px solid var(--line);
+    padding: 10px 14px;
+    text-align: left;
+    vertical-align: top;
+  }
+  .steps thead th {
+    background: var(--label-bg);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    border-top: 1px solid var(--line);
+  }
+  .steps td.n { width: 44px; color: var(--muted); font-weight: 600; text-align: center; }
+  .steps td:nth-child(2) { width: 30%; }
+  .steps td:nth-child(3) { width: 40%; }
+  .steps tbody tr:last-child td { border-bottom: 0; }
+  .ref { margin-top: 10px; font-size: 14px; }
+  .ref th, .ref td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; }
+  .ref th { background: var(--label-bg); color: var(--muted); font-weight: 600; font-size: 13px; }
+  .sub { color: var(--muted); font-size: 13px; margin: 0; }
+  .tw { overflow-x: auto; }
+  @media (max-width: 720px) {
+    main { padding: 16px 16px 32px; }
+    .head { padding: 16px; }
+    .fields > tbody > tr > th, .fields > tbody > tr > td { display: block; width: auto; }
+    .fields > tbody > tr > th { border-bottom: 0; padding-bottom: 4px; }
+    .steps { min-width: 680px; }
+    .ref { min-width: 760px; }
+  }
+</style>
+</head>
+<body>
+<main>
+<article class="card">
+  <header class="head">
+    <a class="key" href="https://accentgr.atlassian.net/browse/TEST-904" target="_blank" rel="noopener">TEST-904</a>
+    <h1>Add to Cart from PLP Quick Add Feature</h1>
+  </header>
+
+  <table class="fields">
+    <tbody>
+      <tr><th>Title</th><td>TEST-904 – Add to Cart from PLP Quick Add Feature</td></tr>
+      <tr><th>Component</th><td>PLP – Quick Add</td></tr>
+      <tr><th>Brand scope</th><td><span class="chip">Platypus</span><span class="chip">Skechers</span><span class="chip">Vans</span><span class="chip">Dr. Martens</span></td></tr>
+      <tr><th>Region Scope</th><td><span class="chip">AU</span><span class="chip">NZ</span></td></tr>
+      <tr><th>Priority</th><td>Trivial <span class="chip flag">linked scenario is P1, see Notes</span></td></tr>
+      <tr><th>Automatable</th><td>Yes (steps 1–2 automated today)</td></tr>
+      <tr><th>Descriptions</th><td>Checks that a shopper can add a product to the cart straight from a product listing page with Quick Add, without opening the product page. Covers desktop and mobile, guest and signed in.</td></tr>
+      <tr><th>Preconditions</th><td>
+        <ul>
+          <li>Start with <strong>an empty cart</strong>.</li>
+          <li>Run the test <strong>for both user types</strong>: once as a <strong>guest</strong> in a new private browser window, and once <strong>signed in</strong> with a newly registered account.</li>
+          <li>Run <strong>every step twice</strong>: on <strong>Desktop</strong> (browser window 1440 × 900) and on <strong>Mobile</strong> (iPhone 16 emulation).</li>
+        </ul>
+      </td></tr>
+      <tr class="steps-row"><th>Steps<br>Expected Result<br>Test Data</th><td>
+        <div class="tw">
+        <table class="steps">
+          <thead><tr><th>#</th><th>Steps</th><th>Expected Result</th><th>Test Data</th></tr></thead>
+          <tbody>
+            <tr>
+              <td class="n">1</td>
+              <td>Open the brand's listing page, for example https://stag-vans-au.accentgra.com/shop/kids.</td>
+              <td>The products are listed in a grid. <strong>On desktop,</strong> each product photo has a small <strong>"+"</strong> button in its bottom right corner. <strong>On mobile,</strong> the Quick Add button sits <strong>below each photo</strong>. The cart icon in the header shows <strong>no number</strong>.</td>
+              <td>Brand reference: <em>Listing page</em>. <strong>Platypus</strong>, <strong>Vans</strong> and <strong>Dr. Martens</strong> use the Kids page, <strong>Skechers</strong> the men's page.</td>
+            </tr>
+            <tr>
+              <td class="n">2</td>
+              <td>Open Quick Add on a product. <strong>On desktop,</strong> point at the product's photo so the "+" button widens to show its label, then click it. <strong>On mobile,</strong> tap the button below the photo.</td>
+              <td><strong>A size panel opens</strong> with the product's name and price, <strong>"SIZE"</strong> followed by the brand's size unit, a set of size buttons and an <strong>"ADD TO CART"</strong> button. <strong>On desktop,</strong> the panel opens inside the product card, below the price. <strong>On mobile,</strong> it slides up from the bottom of the screen and has a close (X) button.</td>
+              <td>Brand reference: <em>Quick Add button</em> and <em>Size unit</em>.</td>
+            </tr>
+            <tr>
+              <td class="n">3</td>
+              <td>Click a size that isn't crossed out. If every size is crossed out, close the panel and go back to step 2 with another product.</td>
+              <td><strong>The chosen size is highlighted</strong>. Nothing is added yet: the cart icon in the header still shows <strong>no number</strong>.</td>
+              <td>—</td>
+            </tr>
+            <tr>
+              <td class="n">4</td>
+              <td>Click <strong>"ADD TO CART"</strong> in the size panel.</td>
+              <td>Within about 10 seconds <strong>the cart panel opens</strong> with the heading <strong>"YOUR CART"</strong> and the message <strong>"Added to Cart"</strong>. It lists <strong>the product's name</strong>, its colour and <strong>the chosen size with its unit</strong> (for example <strong>"Black | 4 US Kids"</strong> on Vans), its price and <strong>"Subtotal 1 Item"</strong>. <strong>On desktop,</strong> the cart panel slides in on the right. <strong>On mobile,</strong> it fills the screen.</td>
+              <td>Brand reference: <em>Example cart line</em>.</td>
+            </tr>
+            <tr>
+              <td class="n">5</td>
+              <td>Click <strong>"Continue Shopping"</strong> at the top of the cart panel.</td>
+              <td><strong>The cart panel closes</strong> and the cart icon in the header shows <strong>1</strong>. The size panel stays open; <strong>on mobile,</strong> it still covers the lower part of the screen.</td>
+              <td>—</td>
+            </tr>
+          </tbody>
+        </table>
+        </div>
+      </td></tr>
+      <tr><th>Test Data<br>(brand reference)</th><td>
+        <p class="sub">The AU and NZ sites of each brand use the same labels. Cart lines are examples for one product; the colour and size change with the product you pick.</p>
+        <div class="tw">
+        <table class="ref">
+          <thead><tr><th>Brand</th><th>Sites</th><th>Listing page</th><th>Quick Add button (desktop / mobile)</th><th>Size unit</th><th>Example cart line</th></tr></thead>
+          <tbody>
+            <tr><td><strong>Platypus</strong></td><td>stag-platypus-au.accentgra.com<br>stag-platypus-nz.accentgra.com</td><td>/shop/kids</td><td>"+ Quick Add" / "+ QUICK ADD"</td><td>"US KIDS"</td><td>"Black/Black-Black | 11 US Kids"</td></tr>
+            <tr><td><strong>Skechers</strong></td><td>stag-skechers-au.accentgra.com<br>stag-skechers-nz.accentgra.com</td><td>/shop/men</td><td>"+ Add To Cart" / "+ ADD TO CART"</td><td>"US MENS" ("US WOMENS" on a women's shoe)</td><td>"Navy | 9 US Mens"</td></tr>
+            <tr><td><strong>Vans</strong></td><td>stag-vans-au.accentgra.com<br>stag-vans-nz.accentgra.com</td><td>/shop/kids</td><td>"+ Add To Cart" / "+ ADD TO CART"</td><td>"US KIDS"</td><td>"Black | 4 US Kids"</td></tr>
+            <tr><td><strong>Dr. Martens</strong></td><td>stag-drmartens-au.accentgra.com<br>stag-drmartens-nz.accentgra.com</td><td>/shop/kids</td><td>"+ ADD TO CART" / "+ ADD TO CART"</td><td>"UK"</td><td>"Black Softy T | 10 UK"</td></tr>
+          </tbody>
+        </table>
+        </div>
+      </td></tr>
+      <tr><th>Linked Spec File</th><td><code>tests/ecommerce/smoke/plp-smoke.spec.ts</code> (E2E-PLP-011)</td></tr>
+      <tr><th>Notes</th><td>
+        <ul>
+          <li><strong>Coverage gap:</strong> E2E-PLP-011 only checks that the size panel opens. No automated test picks a size and checks that the item reaches the cart (steps 3–5).</li>
+          <li><strong>Verified</strong> on all 8 staging sites, desktop and mobile, guest and signed in, at least twice each (2026-11-05). Vans AU mobile missed the cart panel once.</li>
+          <li><strong>Priority:</strong> Jira has the test as Trivial, but its linked scenario E2E-PLP-011 is P1.</li>
+          <li>Skechers uses the men's listing because its Kids listing has no stock on staging.</li>
+        </ul>
+      </td></tr>
+      <tr><th>Labels</th><td><span class="chip">GRA-3859</span><span class="chip">plp</span><span class="chip">quick-add</span><span class="chip">add-to-cart</span><span class="chip">desktop</span><span class="chip">mobile</span></td></tr>
+    </tbody>
+  </table>
+</article>
+</main>
+</body>
+</html>
