@@ -1,6 +1,6 @@
 // GRA-3403 collector, guest session: read the empty /wishlist page, add one product from its page, then read
 // the wishlist tile (image, name, price, buttons), the header and footer, and where the tile's image leads.
-import { HEADER_WISH, handlePopups, headerCount, load, openProduct, visibleTexts } from './wishlist-add.mjs';
+import { HEADER_WISH, handlePopups, headerCount, load, openProduct, startAs, visibleTexts } from './wishlist-add.mjs';
 
 const EMPTY = 'You have no items in your list.';
 const SIGN_IN = /please sign in or register/i;
@@ -35,12 +35,21 @@ async function pageState(ctx) {
       search: await seen(page.getByRole('textbox').or(page.getByRole('searchbox')).or(page.getByRole('combobox'))),
     },
   };
-  await scrollToFooter();
-  state.footer = await page.locator('footer').first().evaluate((f) => {
-    const r = f.getBoundingClientRect();
-    const links = [...f.querySelectorAll('a')].filter((a) => a.getBoundingClientRect().width > 0);
-    return { height: Math.round(r.height), onScreen: r.top < innerHeight && r.bottom > 0, links: links.length, first: links.slice(0, 4).map((a) => (a.innerText || '').trim()) };
-  }).catch((e) => ({ error: e.message.split('\n')[0] }));
+  // The footer renders on the first scroll, so a page shorter than the window never shows it.
+  const footerShown = await scrollToFooter().then(() => true, () => false);
+  state.footer = footerShown
+    ? await page.locator('footer').first().evaluate((f) => {
+      const r = f.getBoundingClientRect();
+      const links = [...f.querySelectorAll('a')].filter((a) => a.getBoundingClientRect().width > 0);
+      return { height: Math.round(r.height), onScreen: r.top < innerHeight && r.bottom > 0, links: links.length, first: links.slice(0, 4).map((a) => (a.innerText || '').trim()) };
+    }).catch((e) => ({ error: e.message.split('\n')[0] }))
+    : { missing: true, scrollable: await page.evaluate(() => document.documentElement.scrollHeight > innerHeight + 1) };
+  if (!footerShown) {
+    await page.mouse.move(700, 400);
+    await page.mouse.wheel(0, 1500);
+    await page.waitForTimeout(3000);
+    state.footer.afterWheel = await page.locator('footer').count();
+  }
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.waitForTimeout(800);
   return state;
@@ -68,6 +77,22 @@ const readTile = (tile, productPath) =>
       const box = (e) => e.getBoundingClientRect();
       const shown = (e) => box(e).width > 0 && getComputedStyle(e).visibility !== 'hidden' && getComputedStyle(e).opacity !== '0';
       const text = (e) => (e.innerText || '').replace(/\s+/g, ' ').trim();
+      // The photo on screen: the carousel's clone slides sit outside the tile, so take the widest image inside it.
+      const tr = box(t);
+      const photo = [...t.querySelectorAll('img')]
+        .map(box)
+        .filter((r) => r.width > 0 && r.left >= tr.left - 2 && r.right <= tr.right + 2)
+        .sort((a, b) => b.width - a.width)[0];
+      const place = (b) => {
+        const r = box(b);
+        if (!photo || !r.width) return null;
+        return {
+          belowPhoto: r.top >= photo.bottom - 4,
+          nearTop: r.top - photo.top < 60,
+          nearRight: photo.right - r.right < 60,
+          nearBottom: photo.bottom - r.bottom < 60 && r.top < photo.bottom,
+        };
+      };
       return {
         size: { w: Math.round(box(t).width), h: Math.round(box(t).height) },
         images: [...t.querySelectorAll('img')].filter((i) => box(i).width > 0).map((i) => ({
@@ -89,6 +114,7 @@ const readTile = (tile, productPath) =>
           label: b.getAttribute('aria-label'),
           quickAdd: b.classList.contains('quick-add-button'),
           hasSvg: !!b.querySelector('svg'),
+          place: place(b),
           shown: shown(b),
           onScreen: box(b).width > 0 && box(b).top < innerHeight && box(b).bottom > 0,
         })),
@@ -102,7 +128,8 @@ export default async function collect(ctx) {
   const data = {};
   await handlePopups(page);
   try {
-    // 1. A new guest's wishlist.
+    await startAs(ctx, data);
+    // 1. An empty wishlist: a new guest's, or a new account's.
     await load(ctx, new URL('/wishlist', site.url).href);
     await page.getByRole('heading', { name: /my wishlist/i }).first().waitFor({ timeout: 30000 });
     await page.getByText(EMPTY).first().waitFor({ timeout: 20000 }).catch(() => {});
@@ -156,6 +183,18 @@ export default async function collect(ctx) {
     await shot('after-image-click');
   } catch (e) {
     data.error = e.message.split('\n')[0];
+    data.errorAt = (e.message.match(/waiting for (.*)/) || [])[1] ?? null;
+    // What covers the page: open dialogs and fixed layers spanning most of the viewport.
+    data.covering = await page.evaluate(() => [...document.querySelectorAll('body *')]
+      .filter((el) => {
+        const cs = getComputedStyle(el);
+        const r = el.getBoundingClientRect();
+        return (cs.position === 'fixed' && r.width > innerWidth * 0.8 && r.height > innerHeight * 0.8 && cs.visibility !== 'hidden' && cs.opacity !== '0')
+          || (el.getAttribute('aria-modal') === 'true' || el.tagName === 'DIALOG');
+      })
+      .slice(0, 6)
+      .map((el) => ({ tag: el.tagName.toLowerCase(), id: el.id, cls: (el.className?.baseVal ?? el.className ?? '').slice(0, 80), role: el.getAttribute('role'), modal: el.getAttribute('aria-modal'), text: (el.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 120) })))
+      .catch(() => null);
     await shot('error');
   }
   return data;

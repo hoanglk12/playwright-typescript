@@ -1,9 +1,21 @@
 // GRA-3214 collector, guest session: open a product from the men's listing, click its wishlist button and watch
 // the header wishlist count, then open the wishlist from the header icon and look for the product.
-const MEN_LISTING = { platypus: '/shop/mens', vans: '/shop/mens', skechers: '/shop/men', drmartens: '/shop/men' };
+import { signIn } from './my-details.mjs';
+
+// WISHLIST_USER=signed-in makes the wishlist collectors sign in on a fresh GraphQL-created account first.
+export const WISHLIST_USER = process.env.WISHLIST_USER === 'signed-in' ? 'signed-in' : 'guest';
+
+export async function startAs(ctx, data) {
+  data.user = WISHLIST_USER;
+  if (WISHLIST_USER !== 'signed-in') return;
+  const account = await signIn(ctx);
+  data.signIn = { logins: account.logins, tokenSeen: account.tokenSeen };
+}
+
+export const MEN_LISTING = { platypus: '/shop/mens', vans: '/shop/mens', skechers: '/shop/men', drmartens: '/shop/men' };
 const MAX_PRODUCTS = 6;
 const WISH_RE = /wish\s*list/i;
-const ADD_RE = /^\s*add to wish\s*list\s*$/i;
+export const ADD_RE = /^\s*add to wish\s*list\s*$/i;
 export const HEADER_WISH = 'Toggle Wishlist';
 const EXIT_SURVEY = 'Why did you decide to leave today?';
 const ACQUISITION_POPUP = '#popup[role="dialog"]';
@@ -15,7 +27,7 @@ export async function load({ page, dismissPopups }, url) {
   await dismissPopups();
 }
 
-const productLinks = (page) =>
+export const productLinks = (page) =>
   page.evaluate(() => [
     ...new Set(
       [...document.querySelectorAll('main a[href$=".html"]')]
@@ -112,6 +124,7 @@ export default async function collect(ctx) {
   await handlePopups(page);
 
   try {
+    await startAs(ctx, data);
     data.homeHeader = { count: await headerCount(page), controls: (await wishControls(page)).filter((c) => c.inHeader) };
     const add = await openProduct(ctx, data);
     data.product.name = await page.locator('h1').filter({ visible: true }).first().innerText().then((t) => t.trim(), () => null);
