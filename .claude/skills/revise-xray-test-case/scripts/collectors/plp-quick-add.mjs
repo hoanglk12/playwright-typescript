@@ -8,7 +8,7 @@ const MAX_TILES = 6;
 const TILE = '.productCard';
 const OPENER = '.quick-add-button';
 const SIZE = 'button.available';
-const BAG = '[aria-label^="Toggle mini cart"]';
+export const BAG = '[aria-label^="Toggle mini cart"]';
 const MINI_CART_HEADING = 'YOUR CART';
 
 const text = (s) => (s || '').replace(/\s+/g, ' ').trim();
@@ -16,7 +16,7 @@ const tileOf = (page, path) => page.locator(TILE).filter({ has: page.locator(`a[
 // The panel's confirm button is named "Justify" (the accent suite matches it by text the same way).
 const confirmOf = (tile) => tile.getByRole('button', { name: 'Justify' }).filter({ hasText: /add to cart/i }).filter({ visible: true }).first();
 
-async function waitFor(check, ms) {
+export async function waitFor(check, ms) {
   const t0 = Date.now();
   while (Date.now() - t0 < ms) {
     if (await check()) return Date.now() - t0;
@@ -26,13 +26,13 @@ async function waitFor(check, ms) {
 }
 
 // Every visible header bag button: its label carries the count, its text is the number a tester sees.
-const bag = (page) =>
+export const bag = (page) =>
   page.locator(BAG).evaluateAll((els) =>
     els
       .filter((e) => e.getBoundingClientRect().width > 0)
       .map((e) => ({ label: e.getAttribute('aria-label'), text: (e.innerText || '').replace(/\s+/g, ' ').trim() })),
   );
-const bagSays = async (page, n) => (await bag(page)).some((b) => new RegExp(`You have ${n} items? in your cart`).test(b.label || ''));
+export const bagSays = async (page, n) => (await bag(page)).some((b) => new RegExp(`You have ${n} items? in your cart`).test(b.label || ''));
 
 // The open Quick Add panel: the smallest box around the size buttons that also holds the confirm button.
 const readPanel = (tile) =>
@@ -61,9 +61,9 @@ const readPanel = (tile) =>
     };
   }, { size: SIZE });
 
-const miniCart = (page) => page.locator('aside').filter({ hasText: MINI_CART_HEADING });
+export const miniCart = (page) => page.locator('aside').filter({ hasText: MINI_CART_HEADING });
 // The aside spans the window even when shut, so "open" is judged by where its YOUR CART heading sits.
-const readMiniCart = (page) =>
+export const readMiniCart = (page) =>
   miniCart(page)
     .first()
     .evaluate((a, heading) => {
