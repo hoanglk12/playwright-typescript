@@ -3,13 +3,13 @@
 // header bag and the mini cart. WISHLIST_USER=signed-in runs it on a fresh GraphQL-created account.
 import { handlePopups, load, startAs, visibleTexts } from './wishlist-add.mjs';
 
-const QUICK_ADD_PLP = { platypus: '/shop/kids', vans: '/shop/kids', drmartens: '/shop/kids', skechers: '/shop/men' };
+export const QUICK_ADD_PLP = { platypus: '/shop/kids', vans: '/shop/kids', drmartens: '/shop/kids', skechers: '/shop/men' };
 const MAX_TILES = 6;
-const TILE = '.productCard';
-const OPENER = '.quick-add-button';
+export const TILE = '.productCard';
+export const OPENER = '.quick-add-button';
 const SIZE = 'button.available';
 export const BAG = '[aria-label^="Toggle mini cart"]';
-const MINI_CART_HEADING = 'YOUR CART';
+export const MINI_CART_HEADING = 'YOUR CART';
 
 const text = (s) => (s || '').replace(/\s+/g, ' ').trim();
 const tileOf = (page, path) => page.locator(TILE).filter({ has: page.locator(`a[href="${path}"]`) }).first();
@@ -89,7 +89,9 @@ export const readMiniCart = (page) =>
     }, MINI_CART_HEADING)
     .catch((e) => ({ error: e.message.split('\n')[0] }));
 
-async function tryTile(ctx, path) {
+// `count` is the bag total expected once this add lands (TEST-901 adds a second product on top of a first).
+// `keepOpen` leaves the mini cart open after the add (TEST-889 removes products straight from it).
+export async function tryTile(ctx, path, count = 1, { keepOpen = false } = {}) {
   const { page, viewport, dismissPopups, shot } = ctx;
   const tile = tileOf(page, path);
   const out = { path };
@@ -134,7 +136,7 @@ async function tryTile(ctx, path) {
   const before = await visibleTexts(page);
   const t0 = Date.now();
   out.confirmClick = await confirm.click({ timeout: 10000 }).then(() => true).catch((e) => e.message.split('\n')[0]);
-  out.bagMs = await waitFor(() => bagSays(page, 1), 30000);
+  out.bagMs = await waitFor(() => bagSays(page, count), 30000);
   out.totalMs = Date.now() - t0;
   await page.waitForTimeout(2000);
   const after = await visibleTexts(page);
@@ -143,7 +145,7 @@ async function tryTile(ctx, path) {
   out.miniCart = await readMiniCart(page);
   out.dialogs = await page.getByRole('dialog').filter({ visible: true }).count();
   await shot(`after-add-${path.replace(/\W+/g, '_').slice(1, 30)}`);
-  if (out.bagMs === null) return out;
+  if (out.bagMs === null || keepOpen) return out;
 
   // Continue Shopping closes the panel (the accent suite's closeMiniCart), uncovering the header bag on phones.
   out.closeClick = await miniCart(page).getByRole('button', { name: 'Continue Shopping' }).filter({ visible: true }).first().click({ timeout: 10000 }).then(() => true).catch((e) => e.message.split('\n')[0]);
