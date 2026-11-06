@@ -69,11 +69,25 @@ node .claude/skills/revise-xray-test-case/scripts/check-card.mjs Guideline/GRA-3
 
 `splice-card.py` inserts the block above the transcribed steps and renames them "Current Xray steps". If the card already has a proposed block, it replaces it, so re-running is safe. `check-card.mjs` lints the block against the writing rules and renders the card at desktop (light) and phone (dark) widths. Fix every FAIL, then look at the screenshot yourself.
 
+When the user asks for the Excel workbook, rebuild it from every proposed block in the report (close the workbook in Excel first, or the save fails):
+
+```
+python .claude/skills/revise-xray-test-case/scripts/export-proposed-xlsx.py Guideline/GRA-3859-e2e-traceability.html Guideline/GRA-3859-proposed-xray-steps.xlsx
+```
+
+It needs openpyxl 3.1 or newer (`pip install openpyxl`).
+
 ### 7. Report, then stop
 
 In chat, tell the user which steps were kept, what was dropped and why, any site bugs noticed (to raise separately), and any automation gap found, for example a page-object method that only reads the desktop layout. Don't push to Xray, change test code or commit unless the user asks. Pushing to Xray is the create-xray-test-web skill's job.
 
 If the user asks whether a step can really be automated, prove it with a real test run: see `references/proof-run.md`.
+
+### Standalone kit
+
+The QA team runs this skill from a standalone kit instead of the repo: a folder with `kit-manifest.json` next to `package.json`, built from the repo with `python .claude/skills/revise-xray-test-case/scripts/pack-kit.py` (it writes `dist/xray-revision-kit-YYYY-MM-DD-HHMM.zip`). The kit holds only the skill, the report, the Excel workbook and `storefronts.ts`, so in the kit:
+- When the card passes `check-card.mjs` and the user is happy with it, run `python .claude/skills/revise-xray-test-case/scripts/handoff.py KEY` and tell the user to send `handoff/KEY.zip` to Lincoln. There's no git to commit to.
+- Proof runs and automation gaps that need page objects or specs can't be checked. Say so instead of trying.
 
 ## Gotchas seen on GRA staging
 
