@@ -23,32 +23,22 @@ export default async function collect(ctx) {
     await page.waitForTimeout(1500);
     const box = d.locator(EMAIL_BOX).filter({ visible: true }).first();
 
-    data.box = await box.evaluate((el) => {
-      const cs = getComputedStyle(el);
-      const wrap = el.closest('div');
-      return {
-        name: el.name,
-        type: el.type,
-        label: (el.labels?.[0]?.innerText || el.getAttribute('aria-label') || el.placeholder || '').trim(),
-        disabled: el.disabled,
-        readOnly: el.readOnly,
-        ariaDisabled: el.getAttribute('aria-disabled'),
-        tabIndex: el.tabIndex,
-        color: cs.color,
-        background: cs.backgroundColor,
-        wrapBackground: wrap ? getComputedStyle(wrap).backgroundColor : null,
-        cursor: cs.cursor,
-        opacity: cs.opacity,
-        pointerEvents: cs.pointerEvents,
-        nearby: (el.parentElement?.parentElement?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 160),
-      };
-    });
+    // Whether the box can be edited, not its colours: campaign themes change those.
+    data.box = await box.evaluate((el) => ({
+      name: el.name,
+      type: el.type,
+      label: (el.labels?.[0]?.innerText || el.getAttribute('aria-label') || el.placeholder || '').trim(),
+      disabled: el.disabled,
+      readOnly: el.readOnly,
+      ariaDisabled: el.getAttribute('aria-disabled'),
+      tabIndex: el.tabIndex,
+      nearby: (el.parentElement?.parentElement?.innerText || '').replace(/\s+/g, ' ').trim().slice(0, 160),
+    }));
     data.box.nearby = anon(data.box.nearby);
-    // An editable box to compare with, so "greyed out" means different from its neighbours.
-    data.firstNameBox = await d.locator('input[name="firstname"]').evaluate((el) => {
-      const cs = getComputedStyle(el);
-      return { background: cs.backgroundColor, color: cs.color, disabled: el.disabled };
-    });
+    // The neighbouring boxes stay editable, so a disabled Email Address box is specific to it.
+    data.otherBoxes = await d.locator('input[name="firstname"], input[name="lastname"], input[name="phone_number"]').evaluateAll((els) =>
+      els.map((el) => ({ name: el.name, disabled: el.disabled, readOnly: el.readOnly })),
+    );
     data.box.valueIsAccountEmail = (await box.inputValue()) === account.email;
     await shot('edit-drawer');
 

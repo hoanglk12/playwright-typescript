@@ -8,6 +8,7 @@ last_verified: 2026-07-02
 - [[user_profile|User Profile]] — QA engineer building Playwright TypeScript framework; prefers terse interactions; Windows 11 on two machines (`Lincoln.Pham`: C:\Users\Lincoln.Pham\...\playwright-typescript; `ACER`: E:\OLDDATA\...\playwright-typescript)
 - [[project_context|Project Context]] — Composition-based POM; GitHub Actions CI; monocart + Slack; Cloudflare Pages; GRA 4-brand API projects (pla-au/skx-au/drm-au/van-au); Ecommerce UI smoke (6 specs, ~200 tests, smoke-helpers.ts)
 - [[feedback_preferences|Feedback & Preferences]] — Preferred patterns, corrections, confirmed approaches
+- [[no-exact-colour-assertions|No Exact Colour Assertions]] — never assert hex/RGB colours in GRA Xray steps or specs (campaign themes change them); check visibility, sticky position or disabled state instead (TEST-878, TEST-852, 2026-11-07)
 - [[project_architecture|Project Architecture]] — BasePage with 11 helpers (added this.dom + this.overlays 2026-06-22); ConsoleHelper is fixture-only; dual configs; import rules; fixture system
 - [[project_context_engineering|Context Engineering Setup]] — CLAUDE.md, skills, settings.json state as of 2026-04-22
 - [[gra-api-testing|GRA API Testing]] — GRA multi-brand Phase 1 (4 AU projects); graTest fixture; signInAndStoreToken(client,logger,site,siteState); 15 gra-*.spec.ts shared suite; staging API quirks

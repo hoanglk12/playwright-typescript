@@ -58,8 +58,9 @@ check(summaryCount === rows.length, `summary step count (${summaryCount}) matche
 check(!/[–—]/.test(text), 'no em or en dashes');
 check(!/[‘’“”]/.test(text), 'no curly quotes');
 
-const nonHexCode = [...block.matchAll(/<code>([^<]*)<\/code>/g)].map((m) => m[1]).filter((c) => !/^#[0-9a-f]{6}$/i.test(c));
-check(nonHexCode.length === 0, `<code> holds hex colours only${nonHexCode.length ? ': found ' + nonHexCode.slice(0, 5).join(', ') : ''}`);
+// Exact colours break whenever a campaign theme changes them (user's correction on TEST-878 and TEST-852).
+const colour = block.match(/#[0-9a-f]{6}\b|\brgba?\(|class='sw'|<code>/i);
+check(!colour, `no colour values, swatches or <code>${colour ? ': found ' + colour[0] : ''}`);
 
 const banned = [
   [/E2E-[A-Z]+-\d+/, 'scenario IDs'],
