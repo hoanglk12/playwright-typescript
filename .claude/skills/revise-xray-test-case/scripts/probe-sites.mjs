@@ -120,7 +120,8 @@ const collect = (await import(pathToFileURL(opts.collector).href)).default;
 const sites = loadStorefronts().filter((s) => !opts.sites || opts.sites.includes(s.id));
 if (opts.shots) fs.mkdirSync(opts.shots, { recursive: true });
 
-const browser = await chromium.launch();
+// HEADED=1 opens a visible window, for collectors that wait on the tester (TEST-890's CC_PAY=manual).
+const browser = await chromium.launch({ headless: process.env.HEADED !== '1' });
 const results = {};
 let failures = 0;
 for (const site of sites) {
