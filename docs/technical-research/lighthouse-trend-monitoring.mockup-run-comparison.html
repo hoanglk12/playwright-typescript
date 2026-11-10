@@ -1,0 +1,1193 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lighthouse Run Comparison</title>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --hover: #fafafa;
+    --selected: #f4f4f5;
+    --border: rgb(228 228 231 / 0.5);
+    --border-strong: #e4e4e7;
+    --text: #18181b;
+    --muted: #71717a;
+    --good: #0e7a47;
+    --warn: #8a5a00;
+    --poor: #b3261e;
+    --grid: #f4f4f5;
+    --axis: #d4d4d8;
+    --s-perf: #2a78d6;
+    --s-a11y: #eb6834;
+    --s-bp: #1baf7a;
+    --s-seo: #6250d6;
+    --sans: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
+      --bg: #09090b; --surface: #09090b; --hover: #18181b; --selected: #27272a;
+      --border: rgb(255 255 255 / 0.1); --border-strong: rgb(255 255 255 / 0.15);
+      --text: #fafafa; --muted: #a1a1aa;
+      --good: #22c55e; --warn: #f59e0b; --poor: #f87171;
+      --grid: rgb(255 255 255 / 0.06); --axis: rgb(255 255 255 / 0.18);
+      --s-perf: #3987e5; --s-a11y: #d95926; --s-bp: #199e70; --s-seo: #9085e9;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #09090b; --surface: #09090b; --hover: #18181b; --selected: #27272a;
+    --border: rgb(255 255 255 / 0.1); --border-strong: rgb(255 255 255 / 0.15);
+    --text: #fafafa; --muted: #a1a1aa;
+    --good: #22c55e; --warn: #f59e0b; --poor: #f87171;
+    --grid: rgb(255 255 255 / 0.06); --axis: rgb(255 255 255 / 0.18);
+    --s-perf: #3987e5; --s-a11y: #d95926; --s-bp: #199e70; --s-seo: #9085e9;
+  }
+
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: var(--sans); color: inherit; }
+  button:focus-visible, summary:focus-visible, .plot:focus-visible, .table-scroll:focus-visible {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+  .page { max-width: 1180px; margin: 0 auto; padding: 2.5rem 1.5rem 4rem; }
+
+  .layout-pill, .new-tag, .flag, .state-tag, .group-label,
+  .overview thead th, .pt-head button, .compare th, .inp thead th, .metric-tile .label {
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .cell-score, .cell-delta, .compare td, .inp td, .y-tick, .x-tick, .tip-row b, .meta {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .draft-banner {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.875rem 1.25rem;
+    color: var(--muted);
+    margin-bottom: 2.5rem;
+  }
+  .draft-banner strong { color: var(--text); font-weight: 600; }
+  .stage-row { display: flex; align-items: center; flex-wrap: wrap; gap: 0.625rem; margin-top: 0.75rem; }
+
+  header.masthead {
+    display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-bottom: 0.25rem;
+  }
+  h1 { font-size: 24px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.25; margin: 0; }
+  .meta { color: var(--muted); margin: 0 0 2rem; }
+  .meta b { color: var(--text); font-weight: 500; }
+
+  h2.section-title {
+    display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.75rem;
+    font-size: 16px; font-weight: 600; letter-spacing: -0.025em;
+    margin: 0 0 1rem;
+  }
+  .run-pair, .section-sub { color: var(--muted); font-size: 14px; font-weight: 400; letter-spacing: 0; }
+  .run-pair { margin-left: auto; }
+  .new-tag { padding: 0 0.375rem; border: 1px solid var(--border-strong); border-radius: 6px; }
+  .section-note { color: var(--muted); margin: -0.5rem 0 1.25rem; }
+
+  .controls-row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.75rem; margin-bottom: 2rem; }
+  .env-tabs { display: flex; gap: 0.5rem; }
+  .env-tab, .pt-tab {
+    font-size: 14px; font-weight: 500; min-height: 36px;
+    padding: 0.375rem 0.875rem; border-radius: 6px;
+    border: 1px solid var(--border-strong); background: var(--surface); color: var(--muted);
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+  .env-tab:hover, .pt-tab:hover { background: var(--hover); color: var(--text); }
+  .env-tab[aria-pressed="true"], .pt-tab[aria-pressed="true"] { color: var(--text); border-color: var(--text); }
+  .env-tab .count { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 0.375rem; }
+  .pt-tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1.25rem; scroll-margin-top: 1rem; }
+
+  .ff-toggle, .stage-toggle { display: flex; flex-wrap: wrap; gap: 2px; border: 1px solid var(--border-strong); border-radius: 8px; padding: 2px; }
+  .ff-btn, .stage-btn {
+    font-size: 13px; font-weight: 500; min-height: 30px;
+    padding: 0.25rem 0.75rem; border-radius: 6px; border: none; background: transparent; color: var(--muted);
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+  .ff-btn:hover, .stage-btn:hover { background: var(--hover); color: var(--text); }
+  .ff-btn[aria-pressed="true"], .stage-btn[aria-pressed="true"] { color: var(--text); background: var(--selected); }
+
+  .env-panel, .ff-panel, .ff-pagetype-panel { display: none; }
+  .env-panel.active, .ff-panel.active, .ff-pagetype-panel.active { display: block; }
+
+  .table-scroll { overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+  table.overview { width: 100%; min-width: 980px; border-collapse: separate; border-spacing: 0; }
+  .overview th, .overview td { border-bottom: 1px solid var(--border); transition: background-color 150ms ease; }
+  .overview .sf-col {
+    position: sticky; left: 0; z-index: 1;
+    width: 172px; text-align: left; padding: 0.75rem 1.25rem;
+    background: var(--surface); font-size: 14px; font-weight: 500; color: var(--text);
+    border-right: 1px solid var(--border);
+  }
+  .overview thead .sf-col { font-size: 12px; color: var(--muted); }
+  .overview .pt-head { padding: 0; border-left: 1px solid var(--border); }
+  .pt-head button {
+    width: 100%; min-height: 40px; border: none; background: transparent; cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease;
+  }
+  .pt-head button:hover { background: var(--hover); color: var(--text); }
+  .pt-head.col-active button { color: var(--text); }
+  .overview .metric-head { padding: 0.5rem 0.25rem; text-align: center; }
+  .metric-head abbr { text-decoration: none; }
+  .overview td { padding: 0.625rem 0.25rem; text-align: center; cursor: pointer; }
+  .overview tbody tr:last-child > * { border-bottom: none; }
+  .overview .group-start { border-left: 1px solid var(--border); }
+  .overview .col-active { background: var(--hover); }
+  .overview tbody tr:hover > * { background: var(--hover); }
+  .cell-score { font-weight: 600; font-size: 15px; line-height: 1.25; }
+  .cell-delta { font-weight: 500; font-size: 12px; line-height: 1.35; white-space: nowrap; }
+  .tone-good { color: var(--good); }
+  .tone-warn { color: var(--warn); }
+  .tone-poor { color: var(--poor); }
+  .tone-muted { color: var(--muted); }
+  .table-legend { color: var(--muted); margin: 0.75rem 0 3rem; }
+
+  .callout {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1rem 1.5rem;
+    color: var(--muted);
+    margin: 0 0 3rem;
+  }
+  .callout strong { color: var(--text); font-weight: 600; }
+
+  .trend-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 1.25rem 1.5rem 1.5rem;
+    margin-bottom: 1rem;
+  }
+  .card-head { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1.25rem; }
+  .card-head h3 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: -0.025em; }
+  .flag { padding: 0 0.375rem; border: 1px solid var(--border-strong); border-radius: 6px; }
+  .flag.good { color: var(--good); }
+  .flag.warn { color: var(--warn); }
+  .flag.poor { color: var(--poor); }
+  .flag.muted { color: var(--muted); }
+  .state-tag {
+    display: inline-block; margin-left: 0.5rem; padding: 0 0.375rem;
+    border: 1px solid var(--border-strong); border-radius: 6px;
+    white-space: nowrap;
+  }
+  .overview .metric-head .state-tag { margin: 0.125rem 0 0; }
+
+  .card-main { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(340px, 1fr); gap: 2.5rem; align-items: start; margin-bottom: 1.5rem; }
+  .group-label { margin: 0 0 0.75rem; }
+
+  figure.chart { margin: 0; }
+  .chart-body { display: grid; grid-template-columns: 30px minmax(0, 1fr) 62px; height: 176px; }
+  .y-axis, .end-labels, .plot { position: relative; height: 176px; }
+  .y-tick { position: absolute; right: 8px; transform: translateY(-50%); font-size: 12px; color: var(--muted); }
+  .plot { touch-action: pan-y; }
+  .plot svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .plot svg line, .plot svg path { vector-effect: non-scaling-stroke; }
+  .grid-line { stroke: var(--grid); stroke-width: 1; }
+  .grid-line.band { stroke: var(--axis); }
+  .series-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .series-line.dashed { stroke-dasharray: 6 4; stroke-linecap: butt; }
+  .end-dot, .hover-dot {
+    position: absolute; width: 8px; height: 8px; border-radius: 50%;
+    transform: translate(-50%, -50%);
+    outline: 2px solid var(--surface);
+  }
+  .crosshair { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--axis); transform: translateX(-0.5px); }
+  .tip {
+    position: absolute; top: 6px; z-index: 3; margin-left: 12px;
+    min-width: 132px; padding: 0.5rem 0.75rem;
+    background: var(--surface); border: 1px solid var(--border-strong); border-radius: 6px;
+    font-size: 12px; pointer-events: none;
+  }
+  .tip.flip { margin-left: 0; transform: translateX(calc(-100% - 12px)); }
+  .tip-date { color: var(--muted); margin-bottom: 0.25rem; }
+  .tip-row { display: flex; align-items: center; gap: 0.5rem; line-height: 1.6; white-space: nowrap; }
+  .tip-row b { font-weight: 600; min-width: 1.8em; text-align: right; }
+  .tip-row span.name { color: var(--muted); }
+  .line-key { display: inline-block; width: 14px; height: 2px; flex-shrink: 0; }
+  .line-key.dashed { height: 0; border-top: 2px dashed; }
+  .end-labels svg { position: absolute; left: 0; top: 0; }
+  .end-labels svg line { stroke-width: 1; }
+  .end-label { position: absolute; left: 16px; transform: translateY(-50%); font-size: 12px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+  .x-axis { position: relative; height: 18px; margin: 6px 62px 0 30px; }
+  .x-tick { position: absolute; transform: translateX(-50%); font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .chart-note { margin: 0.5rem 0 0 30px; color: var(--muted); font-size: 13px; }
+  .plot-note {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    padding: 0.125rem 0.625rem; background: var(--surface);
+    color: var(--muted); font-size: 13px; white-space: nowrap;
+  }
+  .chart[data-focus] [data-series] { opacity: 0.16; transition: opacity 120ms ease-out; }
+  .chart[data-focus="performance"] [data-series="performance"],
+  .chart[data-focus="accessibility"] [data-series="accessibility"],
+  .chart[data-focus="bestPractices"] [data-series="bestPractices"],
+  .chart[data-focus="seo"] [data-series="seo"] { opacity: 1; }
+
+  table.compare { width: calc(100% + 1rem); margin-inline: -0.5rem; border-collapse: collapse; }
+  .compare th { padding: 0 0.5rem 0.5rem; text-align: right; vertical-align: bottom; border-bottom: 1px solid var(--border); }
+  .compare th .sub { display: block; font-size: 12px; font-weight: 400; letter-spacing: 0; text-transform: none; }
+  .compare td { padding: 0.5rem; text-align: right; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  .compare tbody tr { transition: background-color 150ms ease; }
+  .compare tbody tr:hover { background: var(--hover); }
+  .compare tbody tr:last-child td { border-bottom: none; }
+  .compare th:first-child, .compare td:first-child { text-align: left; }
+  .compare td.metric-name { font-weight: 500; }
+  .compare td.metric-name .line-key { margin-right: 0.625rem; vertical-align: middle; }
+  .compare td.metric-name .state-tag { display: block; width: fit-content; margin: 0.125rem 0 0 calc(14px + 0.625rem); }
+  .compare td.prev { color: var(--muted); }
+  .compare td.curr { font-weight: 600; }
+  .compare td.change { font-size: 13px; font-weight: 500; }
+  details.runs { margin-top: 0.75rem; }
+  details.runs summary {
+    cursor: pointer; color: var(--muted); font-size: 13px; font-weight: 500; min-height: 28px; display: list-item;
+    transition: color 150ms ease;
+  }
+  details.runs summary:hover { color: var(--text); }
+  details.runs table { margin-top: 0.5rem; }
+
+  .metric-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.75rem; }
+  .metric-tile { border: 1px solid var(--border); border-radius: 8px; padding: 0.75rem 1rem; }
+  .metric-tile .value { font-size: 18px; font-weight: 600; letter-spacing: -0.025em; margin: 0.125rem 0 0.25rem; }
+  .metric-tile .delta { font-size: 12px; font-weight: 500; margin-top: 0.25rem; }
+  .spark { position: relative; height: 34px; }
+  .spark svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .spark svg path { vector-effect: non-scaling-stroke; }
+
+  .empty-state {
+    border: 1px solid var(--border); border-radius: 8px; padding: 2.5rem 1.5rem;
+    text-align: center; color: var(--muted); margin-bottom: 3rem;
+  }
+  .empty-state strong { color: var(--text); display: block; margin-bottom: 0.25rem; font-size: 15px; font-weight: 600; letter-spacing: -0.025em; }
+
+  .inp-section { margin-top: 3rem; }
+  .inp-section .table-legend { margin-bottom: 0; }
+  table.inp { width: 100%; min-width: 640px; border-collapse: separate; border-spacing: 0; }
+  .inp th, .inp td { padding: 0.75rem 1.25rem; text-align: left; border-bottom: 1px solid var(--border); transition: background-color 150ms ease; }
+  .inp thead th { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+  .inp tbody th { font-weight: 500; color: var(--text); }
+  .inp td { font-weight: 500; }
+  .inp tbody tr:last-child > * { border-bottom: none; }
+  .inp tbody tr:hover > * { background: var(--hover); }
+
+  @media (max-width: 1180px) {
+    .x-tick.minor { display: none; }
+  }
+  @media (max-width: 1024px) {
+    .card-main { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+  }
+  @media (max-width: 640px) {
+    .page { padding: 1.5rem 1rem 2.5rem; }
+    .env-tab, .pt-tab, .ff-btn, .stage-btn { min-height: 44px; }
+    .stage-btn { padding: 0.25rem 0.5rem; }
+    .overview .sf-col { width: 118px; padding: 0.625rem 0.75rem; font-size: 13px; }
+    .metric-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .trend-card { padding: 1.25rem 1rem; }
+    .compare th, .compare td { padding-inline: 0.25rem; }
+    .compare th { letter-spacing: 0; }
+    .compare td.change { font-size: 12px; }
+    .compare td.metric-name .line-key { margin-right: 0.375rem; }
+    .compare td.metric-name .state-tag { margin-left: calc(14px + 0.375rem); }
+    table.compare { width: calc(100% + 0.5rem); margin-inline: -0.25rem; }
+    .section-title .run-pair { margin-left: 0; width: 100%; }
+    details.runs summary { min-height: 44px; padding-top: 0.625rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="draft-banner">
+    <div>
+      <span><strong>Draft layout</strong> — extends the page-type variant so all four category scores appear in the overview and trend chart, each compared with the previous run. All data below is illustrative, not live.</span>
+      <div class="stage-row">
+        <span class="stage-label">Preview history:</span>
+        <div class="stage-toggle" role="group" aria-label="Preview how much run history exists">
+          <button class="stage-btn" type="button" aria-pressed="false" data-stage="first">First run</button>
+          <button class="stage-btn" type="button" aria-pressed="false" data-stage="building">Building (4 of 12)</button>
+          <button class="stage-btn" type="button" aria-pressed="true" data-stage="full">Full (12)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <header class="masthead">
+    <h1>Accent Group Lighthouse Reports</h1>
+    <span class="layout-pill">LAYOUT PREVIEW — RUN COMPARISON</span>
+  </header>
+  <p class="meta">Branch: <b>main</b> — Current run: <b>d81654e</b>, 26 Jul 2026 — <span data-when="has-previous">Previous run: <b>7be09c4</b>, 19 Jul 2026</span><span data-when="first" hidden>Previous run: none yet</span></p>
+
+  <div class="controls-row">
+    <div class="env-tabs">
+      <button class="env-tab" type="button" aria-pressed="true" data-env="staging">Staging <span class="count">6 storefronts</span></button>
+      <button class="env-tab" type="button" aria-pressed="false" data-env="production">Production <span class="count">0 runs</span></button>
+    </div>
+    <div class="ff-toggle" role="group" aria-label="Form factor">
+      <button class="ff-btn" type="button" aria-pressed="true" data-ff="desktop">Desktop</button>
+      <button class="ff-btn" type="button" aria-pressed="false" data-ff="mobile">Mobile</button>
+    </div>
+  </div>
+
+  <h2 class="section-title">Overview — Current vs Previous Run <span class="new-tag">New</span> <span class="run-pair"><span data-when="has-previous">26 Jul vs 19 Jul</span><span data-when="first" hidden>First run · 26 Jul</span></span></h2>
+
+  <div class="env-panel active" data-env-panel="staging">
+    <div class="ff-panel active" data-ff="desktop">
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Desktop scores by storefront and page type">
+        <table class="overview" id="overview-desktop"></table>
+      </div>
+    </div>
+    <div class="ff-panel" data-ff="mobile">
+      <div class="table-scroll" tabindex="0" role="region" aria-label="Mobile scores by storefront and page type">
+        <table class="overview" id="overview-mobile"></table>
+      </div>
+    </div>
+    <p class="table-legend">Large number: current score out of 100, colored on Lighthouse's 90 / 50 bands. Small number: point change since the previous run. Changes under 2 points stay grey because a single run can move that much by chance. "new" means there is no previous run yet. Wishlist Perf is labeled empty-state and stays grey, because anonymous runs always load an empty wishlist. BP = Best Practices. Select a page type or cell to open its trend below.</p>
+  </div>
+  <div class="env-panel" data-env-panel="production">
+    <div class="empty-state">
+      <strong>No production runs recorded yet</strong>
+      The comparison needs two production runs. It fills in once a scheduled weekly production LHCI config exists.
+    </div>
+  </div>
+
+  <div class="callout" id="why-callout">
+    <strong>Why per-page-type matters:</strong> in the data below, Skechers NZ's accessibility problem and Dr. Martens NZ's rising Total Blocking Time are both confined to one page type each (PDP and PLP). A homepage-only check — which is all the dashboard runs today — would report both storefronts as fine.
+  </div>
+
+  <h2 class="section-title">Week-on-Week Trend <span class="new-tag">New</span></h2>
+  <p class="section-note">Each point is one run of the selected page type. The change column compares the latest run with the run before it.</p>
+
+  <div class="pt-tabs" id="pt-tabs" role="group" aria-label="Page type">
+    <button class="pt-tab" type="button" aria-pressed="true" data-pagetype="home">Home</button>
+    <button class="pt-tab" type="button" aria-pressed="false" data-pagetype="plp">PLP</button>
+    <button class="pt-tab" type="button" aria-pressed="false" data-pagetype="pdp">PDP</button>
+    <button class="pt-tab" type="button" aria-pressed="false" data-pagetype="wishlist">Wishlist</button>
+  </div>
+
+  <div class="env-panel active" data-env-panel="staging" id="staging-trend-panel"></div>
+  <div class="env-panel" data-env-panel="production">
+    <div class="empty-state">
+      <strong>No production runs recorded yet</strong>
+      This series populates once a scheduled weekly production LHCI config exists — a follow-up item, not part of this increment. Applies to every page type and both form factors.
+    </div>
+  </div>
+
+  <section class="inp-section">
+    <h2 class="section-title">Real User Monitoring — INP <span class="section-sub">New Relic, production homepage, p75 over 30 minutes ago</span></h2>
+    <div class="table-scroll" tabindex="0" role="region" aria-label="Production INP by brand, region and device">
+      <table class="inp" id="inp-table"></table>
+    </div>
+    <p class="table-legend">Good ≤200ms · Needs improvement 200–500ms · Poor &gt;500ms · grey = fewer than 20 sessions in this window</p>
+  </section>
+
+</div>
+
+<script>
+(function () {
+  var SCORE_GOOD = 0.9, SCORE_WARN = 0.5;
+  var NOTICE_PTS = 2;
+  var PLOT_H = 176, PLOT_PAD = 8, LABEL_GAP = 15;
+
+  var RUN_DATES = ['10 May', '17 May', '24 May', '31 May', '7 Jun', '14 Jun', '21 Jun', '28 Jun', '5 Jul', '12 Jul', '19 Jul', '26 Jul'];
+  var TREND_WINDOW = RUN_DATES.length;
+  var STAGES = { first: 1, building: 4, full: TREND_WINDOW };
+
+  // Anonymous runs always load an empty wishlist, so its Performance and Web Vitals do not describe a product grid.
+  var EMPTY_STATE_PAGES = { wishlist: true };
+
+  var INP_COLUMNS = ['AU Desktop', 'AU Mobile', 'NZ Desktop', 'NZ Mobile'];
+
+  // n is set only on cells under the 20-session minimum, which is when the table shows it.
+  var INP_DATA = [
+    { brand: 'Platypus', cells: [{ ms: 177 }, { ms: 225 }, null, { ms: 168, n: 3 }] },
+    { brand: 'Skechers', cells: [{ ms: 361, n: 12 }, { ms: 209 }, { ms: 1360, n: 2 }, { ms: 400, n: 1 }] },
+    { brand: 'Vans', cells: [{ ms: 320, n: 3 }, { ms: 256, n: 13 }, null, null] },
+    { brand: 'Dr. Martens', cells: [{ ms: 471, n: 7 }, { ms: 377, n: 16 }, { ms: 1160, n: 2 }, null] },
+    { brand: "The Athlete's Foot", cells: [null, { ms: 192, n: 7 }, null, null] }
+  ];
+
+  var SERIES = [
+    { key: 'performance', short: 'Perf', full: 'Performance', color: 'var(--s-perf)' },
+    { key: 'accessibility', short: 'A11y', full: 'Accessibility', color: 'var(--s-a11y)' },
+    { key: 'bestPractices', short: 'BP', full: 'Best Practices', color: 'var(--s-bp)' },
+    { key: 'seo', short: 'SEO', full: 'SEO', color: 'var(--s-seo)' }
+  ];
+
+  var CWV_THRESHOLDS = {
+    lcp: { good: 2500, warn: 4000, unit: 's', div: 1000, decimals: 1, label: 'LCP' },
+    cls: { good: 0.1,  warn: 0.25, unit: '',  div: 1,    decimals: 2, label: 'CLS' },
+    tbt: { good: 200,  warn: 600,  unit: 'ms', div: 1,   decimals: 0, label: 'TBT' },
+    fcp: { good: 1800, warn: 3000, unit: 's', div: 1000, decimals: 1, label: 'FCP' }
+  };
+
+  var PAGE_TYPES = [
+    { key: 'home', label: 'Home' },
+    { key: 'plp', label: 'PLP' },
+    { key: 'pdp', label: 'PDP' },
+    { key: 'wishlist', label: 'Wishlist' }
+  ];
+
+  var PAGE_BASE = {
+    home:     { desktop: { perf: 0.90, a11y: 0.97, bp: 0.96, seo: 1.00, lcp: 2300, cls: 0.06, tbt: 140, fcp: 1500 },
+                mobile:  { perf: 0.58, a11y: 0.97, bp: 0.96, seo: 1.00, lcp: 4100, cls: 0.07, tbt: 500, fcp: 2600 } },
+    plp:      { desktop: { perf: 0.84, a11y: 0.95, bp: 0.95, seo: 0.98, lcp: 2700, cls: 0.08, tbt: 190, fcp: 1650 },
+                mobile:  { perf: 0.50, a11y: 0.95, bp: 0.95, seo: 0.98, lcp: 4700, cls: 0.10, tbt: 560, fcp: 2750 } },
+    pdp:      { desktop: { perf: 0.78, a11y: 0.96, bp: 0.94, seo: 0.99, lcp: 3200, cls: 0.10, tbt: 250, fcp: 1800 },
+                mobile:  { perf: 0.44, a11y: 0.96, bp: 0.94, seo: 0.99, lcp: 5400, cls: 0.13, tbt: 650, fcp: 2950 } },
+    wishlist: { desktop: { perf: 0.83, a11y: 0.94, bp: 0.95, seo: 0.90, lcp: 2850, cls: 0.07, tbt: 170, fcp: 1620 },
+                mobile:  { perf: 0.50, a11y: 0.94, bp: 0.95, seo: 0.90, lcp: 4850, cls: 0.09, tbt: 480, fcp: 2700 } }
+  };
+
+  // Each override sets where a series ends, how fast it got there, and any jump in the latest run.
+  var STOREFRONT_CONFIGS = [
+    { name: 'Platypus AU', perfOffset: 0.03, overrides: {} },
+    { name: 'Skechers NZ', perfOffset: -0.05, overrides: { pdp: { a11yEnd: -0.12, a11yDrift: -0.012, a11yStep: -0.04 } } },
+    { name: 'Vans AU', perfOffset: -0.02, overrides: { plp: { perfEnd: 0.05, perfDrift: 0.008, perfStep: 0.04 }, wishlist: { firstRun: true } } },
+    { name: 'Dr. Martens NZ', perfOffset: -0.01, overrides: { plp: { perfStep: -0.04, tbtEndDesktop: 250, tbtEndMobile: 495, tbtDriftDesktop: 28, tbtDriftMobile: 55 } } },
+    { name: "The Athlete's Foot AU", perfOffset: -0.03, overrides: {} },
+    { name: "The Athlete's Foot NZ", perfOffset: -0.04, overrides: {} }
+  ];
+
+  function hash(str) {
+    var h = 2166136261;
+    for (var i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  }
+
+  function noiseSeries(key) {
+    var a = hash(key), out = [];
+    for (var i = 0; i < RUN_DATES.length; i++) {
+      a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      out.push((((t ^ (t >>> 14)) >>> 0) / 4294967296) * 2 - 1);
+    }
+    return out;
+  }
+
+  function scoreSeries(key, end, drift, amp, step) {
+    return noiseSeries(key).map(function (n, i) {
+      var v = end + drift * (i - (TREND_WINDOW - 1)) + n * amp - (i < TREND_WINDOW - 1 ? step : 0);
+      return Math.max(0, Math.min(1, Math.round(v * 100) / 100));
+    });
+  }
+
+  function vitalSeries(key, end, drift, amp, decimals) {
+    var mult = Math.pow(10, decimals || 0);
+    return noiseSeries(key).map(function (n, i) {
+      var v = end + drift * (i - (TREND_WINDOW - 1)) + n * amp;
+      return Math.max(0, Math.round(v * mult) / mult);
+    });
+  }
+
+  function buildPageTypeData(pageKey, ff, cfg) {
+    var base = PAGE_BASE[pageKey][ff];
+    var ov = cfg.overrides[pageKey] || {};
+    var id = cfg.name + '|' + pageKey + '|' + ff + '|';
+    var isDesktop = ff === 'desktop';
+    var tbtEnd = base.tbt + ((isDesktop ? ov.tbtEndDesktop : ov.tbtEndMobile) || 0);
+    var tbtDrift = (isDesktop ? ov.tbtDriftDesktop : ov.tbtDriftMobile) || 0;
+
+    var scores = {
+      performance: scoreSeries(id + 'perf', base.perf + cfg.perfOffset + (ov.perfEnd || 0), ov.perfDrift || 0, 0.018, ov.perfStep || 0),
+      accessibility: scoreSeries(id + 'a11y', base.a11y + (ov.a11yEnd || 0), ov.a11yDrift || 0, 0.007, ov.a11yStep || 0),
+      bestPractices: scoreSeries(id + 'bp', base.bp, 0, 0.007, 0),
+      seo: scoreSeries(id + 'seo', base.seo, 0, 0.004, 0)
+    };
+    var vitals = {
+      lcp: vitalSeries(id + 'lcp', base.lcp, 0, isDesktop ? 120 : 220),
+      cls: vitalSeries(id + 'cls', base.cls, 0, 0.012, 3),
+      tbt: vitalSeries(id + 'tbt', tbtEnd, tbtDrift, isDesktop ? 18 : 35),
+      fcp: vitalSeries(id + 'fcp', base.fcp, 0, isDesktop ? 80 : 130)
+    };
+
+    if (ov.firstRun) {
+      Object.keys(scores).forEach(function (k) { scores[k] = scores[k].slice(-1); });
+      Object.keys(vitals).forEach(function (k) { vitals[k] = vitals[k].slice(-1); });
+    }
+
+    return { scores: scores, vitals: vitals, dates: RUN_DATES.slice(-scores.performance.length) };
+  }
+
+  function statusFor(scores, vitals, n, emptyState) {
+    if (n < 2) return 'first';
+    if (n < TREND_WINDOW) return 'building';
+    var last = n - 1;
+    if (scores.accessibility[last] - scores.accessibility[0] <= -0.08) return 'regressed';
+    if (emptyState) return 'healthy';
+    if (scores.performance[last] - scores.performance[0] >= 0.08) return 'improved';
+    if (vitals.tbt[last] - vitals.tbt[0] >= 150) return 'watch';
+    return 'healthy';
+  }
+
+  function forStage(data, runsAvailable, emptyState) {
+    var n = Math.min(runsAvailable, data.dates.length);
+    var scores = {}, vitals = {};
+    Object.keys(data.scores).forEach(function (k) { scores[k] = data.scores[k].slice(-n); });
+    Object.keys(data.vitals).forEach(function (k) { vitals[k] = data.vitals[k].slice(-n); });
+    return { scores: scores, vitals: vitals, dates: data.dates.slice(-n), status: statusFor(scores, vitals, n, emptyState) };
+  }
+
+  var STOREFRONTS = STOREFRONT_CONFIGS.map(function (cfg) {
+    var pageTypes = {};
+    PAGE_TYPES.forEach(function (pt) {
+      pageTypes[pt.key] = {
+        desktop: buildPageTypeData(pt.key, 'desktop', cfg),
+        mobile: buildPageTypeData(pt.key, 'mobile', cfg)
+      };
+    });
+    return { name: cfg.name, pageTypes: pageTypes };
+  });
+
+  function node(tag, cls, str) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (str !== undefined) e.textContent = str;
+    return e;
+  }
+
+  function stateTag() { return node('span', 'state-tag', 'empty-state'); }
+
+  function lineKey(s, dashed) {
+    var key = node('span', 'line-key' + (dashed ? ' dashed' : ''));
+    if (dashed) key.style.borderTopColor = s.color;
+    else key.style.background = s.color;
+    return key;
+  }
+
+  function points(v) { return Math.round(v * 100); }
+
+  function scoreTone(v) {
+    if (v >= SCORE_GOOD) return 'good';
+    if (v >= SCORE_WARN) return 'warn';
+    return 'poor';
+  }
+
+  function vitalTone(key, v) {
+    var t = CWV_THRESHOLDS[key];
+    if (v <= t.good) return 'good';
+    if (v <= t.warn) return 'warn';
+    return 'poor';
+  }
+
+  function fmtVital(key, v) {
+    var t = CWV_THRESHOLDS[key];
+    return (v / t.div).toFixed(t.decimals) + t.unit;
+  }
+
+  function scoreChange(values) {
+    if (values.length < 2) return { first: true, tone: 'muted' };
+    var curr = points(values[values.length - 1]);
+    var prev = points(values[values.length - 2]);
+    var pts = curr - prev;
+    var tone = Math.abs(pts) < NOTICE_PTS ? 'muted' : (pts > 0 ? 'good' : 'poor');
+    return { pts: pts, prev: prev, curr: curr, tone: tone };
+  }
+
+  function shortChange(ch) {
+    if (ch.first) return 'new';
+    if (ch.pts === 0) return '–';
+    return (ch.pts > 0 ? '▲ +' : '▼ −') + Math.abs(ch.pts);
+  }
+
+  function longChange(ch) {
+    if (ch.first) return 'First run';
+    if (ch.pts === 0) return '– flat';
+    var n = Math.abs(ch.pts);
+    return (ch.pts > 0 ? '▲ +' : '▼ −') + n + (n === 1 ? ' pt' : ' pts');
+  }
+
+  function vitalChange(key, values) {
+    if (values.length < 2) return { text: 'First run', tone: 'muted' };
+    var t = CWV_THRESHOLDS[key];
+    var d = values[values.length - 1] - values[values.length - 2];
+    var disp = Math.abs(d / t.div).toFixed(t.decimals) + t.unit;
+    if (Math.abs(d) < (t.div * Math.pow(10, -t.decimals)) / 2) return { text: '– flat', tone: 'muted' };
+    var better = key === 'cls' ? 'better' : 'faster';
+    var worse = key === 'cls' ? 'worse' : 'slower';
+    return d < 0
+      ? { text: '▼ ' + disp + ' ' + better, tone: 'good' }
+      : { text: '▲ ' + disp + ' ' + worse, tone: 'poor' };
+  }
+
+  function statusFlag(status, n) {
+    return {
+      healthy:   { cls: 'good', text: 'STABLE' },
+      improved:  { cls: 'good', text: 'IMPROVING' },
+      watch:     { cls: 'warn', text: 'WATCH — TBT' },
+      regressed: { cls: 'poor', text: 'REGRESSED' },
+      first:     { cls: 'muted', text: 'FIRST RUN' },
+      building:  { cls: 'muted', text: 'BUILDING BASELINE · ' + n + ' of ' + TREND_WINDOW }
+    }[status];
+  }
+
+  function slotOf(i, n) { return TREND_WINDOW - n + i; }
+
+  function xPct(i, n) { return (slotOf(i, n) / (TREND_WINDOW - 1)) * 100; }
+
+  function yPx(v, domain) {
+    return PLOT_PAD + (PLOT_H - PLOT_PAD * 2) * (1 - (v * 100 - domain.min) / (100 - domain.min));
+  }
+
+  function linePath(values, domain) {
+    return values.map(function (v, i) {
+      return (i === 0 ? 'M' : 'L') + xPct(i, values.length).toFixed(2) + ' ' + yPx(v, domain).toFixed(1);
+    }).join(' ');
+  }
+
+  function placeLabels(items) {
+    var top = 7, bottom = PLOT_H - 7;
+    items.sort(function (a, b) { return a.y - b.y; });
+    items.forEach(function (item, i) {
+      item.labelY = Math.max(item.y, i ? items[i - 1].labelY + LABEL_GAP : top);
+    });
+    var limit = bottom;
+    for (var i = items.length - 1; i >= 0; i--) {
+      items[i].labelY = Math.min(items[i].labelY, limit);
+      limit = items[i].labelY - LABEL_GAP;
+    }
+    return items;
+  }
+
+  function dotAt(cls, color, seriesKey) {
+    var d = node('span', cls);
+    d.style.background = color;
+    if (seriesKey) d.setAttribute('data-series', seriesKey);
+    return d;
+  }
+
+  function renderChart(sf, pageLabel, data, domain, emptyState) {
+    var n = data.dates.length;
+    var figure = node('figure', 'chart');
+    var body = node('div', 'chart-body');
+
+    var yAxis = node('div', 'y-axis');
+    var grid = '';
+    for (var tick = 100; tick >= domain.min; tick -= 10) {
+      var y = yPx(tick / 100, domain).toFixed(1);
+      var label = node('span', 'y-tick', String(tick));
+      label.style.top = y + 'px';
+      yAxis.appendChild(label);
+      var band = tick === 90 || tick === 50;
+      grid += '<line class="grid-line' + (band ? ' band' : '') + '" x1="0" x2="100" y1="' + y + '" y2="' + y + '"/>';
+    }
+
+    var latest = SERIES.map(function (s) {
+      return s.full + ' ' + points(data.scores[s.key][n - 1]);
+    }).join(', ');
+    var plot = node('div', 'plot');
+    plot.tabIndex = 0;
+    plot.setAttribute('role', 'img');
+    plot.setAttribute('aria-label', sf.name + ', ' + pageLabel + ', category scores over ' + n + (n === 1 ? ' run' : ' runs') + '. Latest: ' + latest + '.' + (emptyState ? ' Performance reflects an empty wishlist.' : ''));
+
+    var lines = '';
+    if (n > 1) {
+      SERIES.slice().reverse().forEach(function (s) {
+        var dashed = emptyState && s.key === 'performance' ? ' dashed' : '';
+        lines += '<path class="series-line' + dashed + '" data-series="' + s.key + '" stroke="' + s.color + '" d="' + linePath(data.scores[s.key], domain) + '"/>';
+      });
+    }
+    plot.innerHTML = '<svg viewBox="0 0 100 ' + PLOT_H + '" preserveAspectRatio="none" aria-hidden="true">' + grid + lines + '</svg>';
+
+    SERIES.slice().reverse().forEach(function (s) {
+      var dot = dotAt('end-dot', s.color, s.key);
+      dot.style.left = '100%';
+      dot.style.top = yPx(data.scores[s.key][n - 1], domain).toFixed(1) + 'px';
+      plot.appendChild(dot);
+    });
+    var emptySlots = TREND_WINDOW - n;
+    if (n === 1 || emptySlots >= 6) {
+      var note = node('div', 'plot-note', n === 1 ? 'Trend starts after the next run' : 'No earlier runs yet');
+      note.style.left = (emptySlots / (TREND_WINDOW - 1)) * 50 + '%';
+      plot.appendChild(note);
+    }
+
+    var endLabels = node('div', 'end-labels');
+    var placed = placeLabels(SERIES.map(function (s) {
+      return { s: s, y: yPx(data.scores[s.key][n - 1], domain) };
+    }));
+    var leaders = '';
+    placed.forEach(function (p) {
+      leaders += '<line data-series="' + p.s.key + '" x1="6" y1="' + p.y.toFixed(1) + '" x2="14" y2="' + p.labelY.toFixed(1) + '" stroke="' + p.s.color + '"/>';
+    });
+    endLabels.innerHTML = '<svg width="16" height="' + PLOT_H + '" aria-hidden="true">' + leaders + '</svg>';
+    placed.forEach(function (p) {
+      var text = node('span', 'end-label', p.s.short);
+      text.setAttribute('data-series', p.s.key);
+      text.style.top = p.labelY.toFixed(1) + 'px';
+      endLabels.appendChild(text);
+    });
+
+    body.appendChild(yAxis);
+    body.appendChild(plot);
+    body.appendChild(endLabels);
+    figure.appendChild(body);
+
+    var xAxis = node('div', 'x-axis');
+    data.dates.forEach(function (date, i) {
+      var major = (n - 1 - i) % 3 === 0;
+      var t = node('span', 'x-tick' + (major ? '' : ' minor'), date);
+      t.style.left = xPct(i, n) + '%';
+      xAxis.appendChild(t);
+    });
+    figure.appendChild(xAxis);
+
+    if (emptyState) {
+      figure.appendChild(node('figcaption', 'chart-note', 'Perf is empty-state: anonymous runs load an empty wishlist, so it does not reflect a product grid.'));
+    }
+
+    attachHover(plot, data, domain, emptyState);
+    return figure;
+  }
+
+  // iOS Safari does not blur on tap, so a tap outside the charts has to close the readout.
+  var openReadout = null;
+  document.addEventListener('pointerdown', function (e) {
+    if (openReadout && !e.target.closest('.plot')) {
+      openReadout();
+      openReadout = null;
+    }
+  });
+
+  function attachHover(plot, data, domain, emptyState) {
+    var n = data.dates.length;
+    var crosshair = node('div', 'crosshair');
+    crosshair.hidden = true;
+    plot.appendChild(crosshair);
+    var hoverDots = SERIES.map(function (s) {
+      var d = dotAt('hover-dot', s.color);
+      d.hidden = true;
+      plot.appendChild(d);
+      return { s: s, el: d };
+    });
+    var tip = node('div', 'tip');
+    tip.hidden = true;
+    plot.appendChild(tip);
+    var active = n - 1;
+
+    function show(i) {
+      if (openReadout && openReadout !== hide) openReadout();
+      openReadout = hide;
+      active = i;
+      var left = xPct(i, n) + '%';
+      crosshair.style.left = left;
+      crosshair.hidden = false;
+      hoverDots.forEach(function (h) {
+        h.el.style.left = left;
+        h.el.style.top = yPx(data.scores[h.s.key][i], domain).toFixed(1) + 'px';
+        h.el.hidden = false;
+      });
+      tip.textContent = '';
+      tip.appendChild(node('div', 'tip-date', data.dates[i]));
+      SERIES.forEach(function (s) {
+        var isEmptyPerf = emptyState && s.key === 'performance';
+        var row = node('div', 'tip-row');
+        row.appendChild(lineKey(s, isEmptyPerf));
+        row.appendChild(node('b', null, String(points(data.scores[s.key][i]))));
+        row.appendChild(node('span', 'name', s.full + (isEmptyPerf ? ' (empty-state)' : '')));
+        tip.appendChild(row);
+      });
+      tip.style.left = left;
+      tip.classList.toggle('flip', xPct(i, n) > 50);
+      tip.hidden = false;
+    }
+
+    function hide() {
+      active = n - 1;
+      crosshair.hidden = true;
+      tip.hidden = true;
+      hoverDots.forEach(function (h) { h.el.hidden = true; });
+    }
+
+    function showNearest(e) {
+      var rect = plot.getBoundingClientRect();
+      var ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      show(Math.max(0, Math.round(ratio * (TREND_WINDOW - 1)) - (TREND_WINDOW - n)));
+    }
+
+    plot.addEventListener('pointermove', showNearest);
+    plot.addEventListener('pointerdown', showNearest);
+    plot.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse') hide(); });
+    plot.addEventListener('focus', function () { show(active); });
+    plot.addEventListener('blur', hide);
+    plot.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft' && active > 0) { show(active - 1); e.preventDefault(); }
+      if (e.key === 'ArrowRight' && active < n - 1) { show(active + 1); e.preventDefault(); }
+    });
+  }
+
+  function headerCell(main, sub) {
+    var th = node('th', null, main);
+    th.scope = 'col';
+    if (sub) th.appendChild(node('span', 'sub', sub));
+    return th;
+  }
+
+  function renderComparison(data, chart, emptyState) {
+    var n = data.dates.length;
+    var table = node('table', 'compare');
+    var thead = node('thead');
+    var headRow = node('tr');
+    headRow.appendChild(headerCell('Score'));
+    headRow.appendChild(headerCell('Previous', n > 1 ? data.dates[n - 2] : '—'));
+    headRow.appendChild(headerCell('Current', data.dates[n - 1]));
+    headRow.appendChild(headerCell('Change'));
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+
+    var tbody = node('tbody');
+    SERIES.forEach(function (s) {
+      var values = data.scores[s.key];
+      var ch = scoreChange(values);
+      var curr = values[values.length - 1];
+      var row = node('tr');
+      var isEmptyPerf = emptyState && s.key === 'performance';
+      var name = node('td', 'metric-name');
+      name.appendChild(lineKey(s, isEmptyPerf));
+      name.appendChild(document.createTextNode(s.full));
+      if (isEmptyPerf) name.appendChild(stateTag());
+      row.appendChild(name);
+      row.appendChild(node('td', 'prev', ch.first ? '—' : String(ch.prev)));
+      row.appendChild(node('td', 'curr tone-' + (isEmptyPerf ? 'muted' : scoreTone(curr)), String(points(curr))));
+      row.appendChild(node('td', 'change tone-' + (isEmptyPerf ? 'muted' : ch.tone), longChange(ch)));
+      row.addEventListener('mouseenter', function () { chart.setAttribute('data-focus', s.key); });
+      row.addEventListener('mouseleave', function () { chart.removeAttribute('data-focus'); });
+      tbody.appendChild(row);
+    });
+    table.appendChild(tbody);
+    return table;
+  }
+
+  function renderRunsTable(data, emptyState) {
+    var details = node('details', 'runs');
+    details.appendChild(node('summary', null, 'All runs as a table'));
+    var table = node('table', 'compare');
+    var thead = node('thead');
+    var headRow = node('tr');
+    headRow.appendChild(headerCell('Run'));
+    SERIES.forEach(function (s) {
+      headRow.appendChild(headerCell(s.short, emptyState && s.key === 'performance' ? 'empty-state' : undefined));
+    });
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+    var tbody = node('tbody');
+    for (var i = data.dates.length - 1; i >= 0; i--) {
+      var row = node('tr');
+      row.appendChild(node('td', null, data.dates[i]));
+      SERIES.forEach(function (s) {
+        row.appendChild(node('td', null, String(points(data.scores[s.key][i]))));
+      });
+      tbody.appendChild(row);
+    }
+    table.appendChild(tbody);
+    details.appendChild(table);
+    return details;
+  }
+
+  function sparkline(values, tone) {
+    var w = 100, h = 34, padX = 3, padY = 5;
+    var color = 'var(--' + tone + ')';
+    var wrap = node('div', 'spark');
+    var min = Math.min.apply(null, values), max = Math.max.apply(null, values);
+    var range = (max - min) || 1;
+    var stepX = (w - padX * 2) / (TREND_WINDOW - 1);
+    var pts = values.map(function (v, i) {
+      return [padX + slotOf(i, values.length) * stepX, padY + (h - padY * 2) * (1 - (v - min) / range)];
+    });
+    var last = pts[pts.length - 1];
+    if (pts.length > 1) {
+      var line = pts.map(function (p, i) { return (i === 0 ? 'M' : 'L') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); }).join(' ');
+      var area = line + ' L ' + last[0].toFixed(1) + ' ' + h + ' L ' + pts[0][0].toFixed(1) + ' ' + h + ' Z';
+      wrap.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none" aria-hidden="true">' +
+        '<path d="' + area + '" fill="' + color + '" fill-opacity="0.12" stroke="none"/>' +
+        '<path d="' + line + '" fill="none" stroke="' + color + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+    var dot = node('span', 'end-dot');
+    dot.style.background = color;
+    dot.style.left = last[0] + '%';
+    dot.style.top = last[1].toFixed(1) + 'px';
+    wrap.appendChild(dot);
+    return wrap;
+  }
+
+  function vitalTile(key, values, emptyState) {
+    var last = values[values.length - 1];
+    var tone = emptyState ? 'muted' : vitalTone(key, last);
+    var change = vitalChange(key, values);
+    if (emptyState) change.tone = 'muted';
+    var tile = node('div', 'metric-tile');
+    tile.appendChild(node('div', 'label', CWV_THRESHOLDS[key].label));
+    tile.appendChild(node('div', 'value tone-' + tone, fmtVital(key, last)));
+    tile.appendChild(sparkline(values, tone));
+    tile.appendChild(node('div', 'delta tone-' + change.tone, change.text));
+    return tile;
+  }
+
+  function renderCard(sf, pageType, ff, domain) {
+    var data = viewOf(sf, pageType.key, ff);
+    var emptyState = !!EMPTY_STATE_PAGES[pageType.key];
+    var card = node('article', 'trend-card');
+
+    var head = node('div', 'card-head');
+    head.appendChild(node('h3', null, sf.name));
+    var flag = statusFlag(data.status, data.dates.length);
+    head.appendChild(node('span', 'flag ' + flag.cls, flag.text));
+    card.appendChild(head);
+
+    var main = node('div', 'card-main');
+    var chartCol = node('div');
+    var runCount = data.dates.length;
+    var runLabel = runCount === 1 ? '1 run so far' : runCount < TREND_WINDOW ? runCount + ' of ' + TREND_WINDOW + ' runs' : 'last ' + runCount + ' runs';
+    chartCol.appendChild(node('p', 'group-label', 'All 4 scores · ' + runLabel));
+    var chart = renderChart(sf, pageType.label, data, domain, emptyState);
+    chartCol.appendChild(chart);
+
+    var compareCol = node('div');
+    compareCol.appendChild(node('p', 'group-label', 'Current vs previous run'));
+    compareCol.appendChild(renderComparison(data, chart, emptyState));
+    compareCol.appendChild(renderRunsTable(data, emptyState));
+
+    main.appendChild(chartCol);
+    main.appendChild(compareCol);
+    card.appendChild(main);
+
+    var vitalsLabel = node('p', 'group-label', 'Core Web Vitals · lab data');
+    if (emptyState) vitalsLabel.appendChild(stateTag());
+    card.appendChild(vitalsLabel);
+    var vitals = node('div', 'metric-grid');
+    ['lcp', 'cls', 'tbt', 'fcp'].forEach(function (key) {
+      vitals.appendChild(vitalTile(key, data.vitals[key], emptyState));
+    });
+    card.appendChild(vitals);
+    return card;
+  }
+
+  // One axis floor per view so every storefront card in that view stays comparable.
+  function axisFor(pageKey, ff) {
+    var lowest = 100;
+    STOREFRONTS.forEach(function (sf) {
+      var scores = viewOf(sf, pageKey, ff).scores;
+      SERIES.forEach(function (s) {
+        scores[s.key].forEach(function (v) { lowest = Math.min(lowest, points(v)); });
+      });
+    });
+    return { min: Math.min(Math.floor(lowest / 10) * 10, 80) };
+  }
+
+  function renderOverview(table, ff) {
+    table.textContent = '';
+    var thead = node('thead');
+    var groupRow = node('tr');
+    var corner = node('th', 'sf-col', 'Storefront');
+    corner.rowSpan = 2;
+    corner.scope = 'col';
+    groupRow.appendChild(corner);
+    PAGE_TYPES.forEach(function (pt) {
+      var th = node('th', 'pt-head');
+      th.colSpan = SERIES.length;
+      th.scope = 'colgroup';
+      th.setAttribute('data-pagetype', pt.key);
+      var btn = node('button', null, pt.label);
+      btn.type = 'button';
+      btn.setAttribute('data-open-pagetype', pt.key);
+      th.appendChild(btn);
+      groupRow.appendChild(th);
+    });
+    thead.appendChild(groupRow);
+
+    var metricRow = node('tr');
+    PAGE_TYPES.forEach(function (pt) {
+      SERIES.forEach(function (s, i) {
+        var th = node('th', 'metric-head' + (i === 0 ? ' group-start' : ''));
+        th.scope = 'col';
+        th.setAttribute('data-pagetype', pt.key);
+        var abbr = node('abbr', null, s.short);
+        abbr.title = s.full;
+        th.appendChild(abbr);
+        if (EMPTY_STATE_PAGES[pt.key] && s.key === 'performance') {
+          th.appendChild(document.createElement('br'));
+          th.appendChild(stateTag());
+        }
+        metricRow.appendChild(th);
+      });
+    });
+    thead.appendChild(metricRow);
+    table.appendChild(thead);
+
+    var tbody = node('tbody');
+    STOREFRONTS.forEach(function (sf) {
+      var row = node('tr');
+      var name = node('th', 'sf-col', sf.name);
+      name.scope = 'row';
+      row.appendChild(name);
+      PAGE_TYPES.forEach(function (pt) {
+        var data = viewOf(sf, pt.key, ff);
+        SERIES.forEach(function (s, i) {
+          var values = data.scores[s.key];
+          var curr = values[values.length - 1];
+          var ch = scoreChange(values);
+          var cell = node('td', i === 0 ? 'group-start' : '');
+          cell.setAttribute('data-pagetype', pt.key);
+          cell.setAttribute('data-open-pagetype', pt.key);
+          var isEmptyPerf = EMPTY_STATE_PAGES[pt.key] && s.key === 'performance';
+          cell.appendChild(node('div', 'cell-score tone-' + (isEmptyPerf ? 'muted' : scoreTone(curr)), String(points(curr))));
+          cell.appendChild(node('div', 'cell-delta tone-' + (isEmptyPerf ? 'muted' : ch.tone), shortChange(ch)));
+          row.appendChild(cell);
+        });
+      });
+      tbody.appendChild(row);
+    });
+    table.appendChild(tbody);
+  }
+
+  function inpTone(cell) {
+    if (!cell || cell.n) return 'muted';
+    if (cell.ms <= 200) return 'good';
+    return cell.ms <= 500 ? 'warn' : 'poor';
+  }
+
+  function inpText(cell) {
+    if (!cell) return 'N/A';
+    return cell.ms + ' ms' + (cell.n ? ' (n=' + cell.n + ')' : '');
+  }
+
+  function renderInpTable() {
+    var table = document.getElementById('inp-table');
+    var thead = node('thead');
+    var headRow = node('tr');
+    ['Brand'].concat(INP_COLUMNS).forEach(function (label) { headRow.appendChild(headerCell(label)); });
+    thead.appendChild(headRow);
+    table.appendChild(thead);
+    var tbody = node('tbody');
+    INP_DATA.forEach(function (row) {
+      var tr = node('tr');
+      var brand = node('th', null, row.brand);
+      brand.scope = 'row';
+      tr.appendChild(brand);
+      row.cells.forEach(function (cell) {
+        tr.appendChild(node('td', 'tone-' + inpTone(cell), inpText(cell)));
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+  }
+
+  var state = { env: 'staging', ff: 'desktop', pageType: 'home', stage: 'full' };
+
+  function viewOf(sf, pageKey, ff) {
+    return forStage(sf.pageTypes[pageKey][ff], STAGES[state.stage], !!EMPTY_STATE_PAGES[pageKey]);
+  }
+
+  function rebuild() {
+    openReadout = null;
+    renderOverview(document.getElementById('overview-desktop'), 'desktop');
+    renderOverview(document.getElementById('overview-mobile'), 'mobile');
+    var trendPanel = document.getElementById('staging-trend-panel');
+    trendPanel.textContent = '';
+    ['desktop', 'mobile'].forEach(function (ff) {
+      PAGE_TYPES.forEach(function (pt) {
+        var panel = node('div', 'ff-pagetype-panel');
+        panel.setAttribute('data-ff', ff);
+        panel.setAttribute('data-pagetype', pt.key);
+        var domain = axisFor(pt.key, ff);
+        STOREFRONTS.forEach(function (sf) {
+          panel.appendChild(renderCard(sf, pt, ff, domain));
+        });
+        trendPanel.appendChild(panel);
+      });
+    });
+  }
+
+  function render() {
+    document.querySelectorAll('.stage-btn').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-stage') === state.stage));
+    });
+    var showing = STAGES[state.stage] > 1 ? 'has-previous' : 'first';
+    document.querySelectorAll('[data-when]').forEach(function (e) {
+      e.hidden = e.getAttribute('data-when') !== showing;
+    });
+    document.getElementById('why-callout').hidden = state.stage !== 'full';
+    document.querySelectorAll('.env-tab').forEach(function (t) {
+      t.setAttribute('aria-pressed', String(t.getAttribute('data-env') === state.env));
+    });
+    document.querySelectorAll('.ff-btn').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-ff') === state.ff));
+    });
+    document.querySelectorAll('.pt-tab').forEach(function (t) {
+      t.setAttribute('aria-pressed', String(t.getAttribute('data-pagetype') === state.pageType));
+    });
+    document.querySelectorAll('.env-panel').forEach(function (p) {
+      p.classList.toggle('active', p.getAttribute('data-env-panel') === state.env);
+    });
+    document.querySelectorAll('.ff-panel').forEach(function (p) {
+      p.classList.toggle('active', p.getAttribute('data-ff') === state.ff);
+    });
+    document.querySelectorAll('.ff-pagetype-panel').forEach(function (p) {
+      p.classList.toggle('active', p.getAttribute('data-ff') === state.ff && p.getAttribute('data-pagetype') === state.pageType);
+    });
+    document.querySelectorAll('.overview [data-pagetype]').forEach(function (c) {
+      c.classList.toggle('col-active', c.getAttribute('data-pagetype') === state.pageType);
+    });
+  }
+
+  document.querySelectorAll('.env-tab').forEach(function (t) {
+    t.addEventListener('click', function () { state.env = t.getAttribute('data-env'); render(); });
+  });
+  document.querySelectorAll('.ff-btn').forEach(function (b) {
+    b.addEventListener('click', function () { state.ff = b.getAttribute('data-ff'); render(); });
+  });
+  document.querySelectorAll('.pt-tab').forEach(function (t) {
+    t.addEventListener('click', function () { state.pageType = t.getAttribute('data-pagetype'); render(); });
+  });
+  document.querySelectorAll('.stage-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.stage = b.getAttribute('data-stage');
+      rebuild();
+      render();
+    });
+  });
+  ['overview-desktop', 'overview-mobile'].forEach(function (id) {
+    document.getElementById(id).addEventListener('click', function (e) {
+      var target = e.target.closest('[data-open-pagetype]');
+      if (!target) return;
+      state.pageType = target.getAttribute('data-open-pagetype');
+      render();
+      var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      document.getElementById('pt-tabs').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+    });
+  });
+
+  renderInpTable();
+  rebuild();
+  render();
+})();
+</script>
+</body>
+</html>
