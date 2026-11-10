@@ -189,7 +189,7 @@ jobs:
           echo "### Configuration" >> $GITHUB_STEP_SUMMARY
           echo "- **Storefronts audited**: 10 (Platypus AU/NZ, Skechers AU/NZ, Vans AU/NZ, Dr. Martens AU/NZ, The Athlete's Foot AU/NZ)" >> $GITHUB_STEP_SUMMARY
           echo "- **Runs per URL**: ${{ env.LHCI_RUNS }}" >> $GITHUB_STEP_SUMMARY
-          echo "- **Form factors**: Desktop (1350×940, cable) + Mobile (375×667, Slow 4G)" >> $GITHUB_STEP_SUMMARY
+          echo "- **Form factors**: Desktop (1350×940, cable) + Mobile (iPhone 16 393×659, Slow 4G)" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "### Assertion Thresholds" >> $GITHUB_STEP_SUMMARY
           echo "| Category | Level | Threshold |" >> $GITHUB_STEP_SUMMARY

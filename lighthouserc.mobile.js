@@ -2,7 +2,7 @@
 
 /**
  * Lighthouse CI configuration — mobile form factor.
- * Same URLs as lighthouserc.js; uses Slow 4G throttling and mobile screen emulation.
+ * Same URLs as lighthouserc.js; uses Slow 4G throttling and iPhone 16 screen emulation.
  * Run locally:  npx lhci collect --config=lighthouserc.mobile.js
  */
 
@@ -28,13 +28,18 @@ module.exports = {
         chromeFlags: '--no-sandbox --disable-dev-shm-usage',
 
         formFactor: 'mobile',
+        // Values from Playwright's iPhone 16 descriptor; 659 is Safari's visible height
+        // on the 852px screen. Lighthouse still runs in Chromium, so this covers the
+        // viewport and user agent only, not WebKit rendering.
         screenEmulation: {
           mobile: true,
-          width: 375,
-          height: 667,
-          deviceScaleFactor: 2,
+          width: 393,
+          height: 659,
+          deviceScaleFactor: 3,
           disabled: false,
         },
+        emulatedUserAgent:
+          'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1',
 
         // Simulated Slow 4G — Lighthouse mobile preset
         throttling: {
