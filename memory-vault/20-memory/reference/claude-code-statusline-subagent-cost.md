@@ -3,7 +3,7 @@ name: claude-code-statusline-subagent-cost
 description: "How the user's Claude Code status line shows per-subagent model/tokens/branch/cost (~/.claude/statusline-command.js, one script driving statusLine and subagentStatusLine), plus verified facts about Claude Code cost data and transcript layout"
 type: reference
 tags: [memory, reference]
-last_verified: 2026-10-28
+last_verified: 2026-11-11
 ---
 
 Set up 2026-10-28 in user-global config, outside the repo. `~/.claude/statusline-command.js` is wired to both `statusLine` (with `refreshInterval: 10`) and `subagentStatusLine` in `~/.claude/settings.json`. If stdin has a `tasks` array, the script renders subagent rows. Otherwise it renders the main line, plus a second row with session-wide token totals (main + subagents + advisor) summed from the transcripts, because stdin only carries the current context size. Backups: `*.bak-20261028-133840` next to each file.
@@ -22,10 +22,44 @@ Verified on Claude Code 2.1.312:
 
 Testing gotcha: piping JSON from Windows PowerShell 5.1 into `node` mangles stdin. Drive test payloads from a Node `execFileSync(..., {input})` harness instead.
 
-## Set up on another machine (e.g. the ACER laptop)
+## 2026-11-11 optimization (ACER, with the OMC HUD installed)
 
-1. Save the script below as `~/.claude/statusline-command.js`. It needs Node only, no npm packages.
-2. Merge these two keys into `~/.claude/settings.json`. Back it up first, and edit only these keys: the file also holds hooks and plugins.
+Problem: the custom script and the OMC HUD (oh-my-claudecode 5.8.6, `preset: focused`) both printed branch, model, effort and context. Context also appeared twice with opposite meanings (78% remaining vs 22% used), and git counts took their own HUD line. Result, 2 lines plus the optional token line:
+
+```
+…/AutomationTesting/playwright-typescript |  main !1 ?1 | Sonnet 5.5 · medium | $1.23 session
+[OMC#5.8.6L] | 5h:[######--]75%(3h0m) wk:[#####---]60%(2d18h) fable:[--------]0%(2d18h) | session:0m | ctx:[##--------]22%
+```
+
+Changes:
+
+- **`statusline-command.js` main line only** (subagent rows untouched):
+  - `shortDir()` shows the last two path segments (`…/a/b`) instead of the full path.
+  - `gitInfo()` runs one `git status --porcelain -b` and returns branch plus counts. `gitMarks()` renders `+staged` green, `!modified` yellow, `?untracked` dim, `⇡ahead` cyan, `⇣behind` red, and hides zeros. `gitBranch()` stays for detached HEAD and for subagent rows.
+  - The `% ctx` text is removed; the HUD's context bar covers it.
+- **OMC HUD config** goes in `~/.claude/.omc/hud-config.json` (create the `.omc` folder if missing):
+
+```json
+{
+  "preset": "focused",
+  "elements": { "gitBranch": false, "gitStatus": false, "model": false, "effort": false }
+}
+```
+
+  The HUD now shows only rate limits (5h, weekly, per-model), session time and the context bar.
+- **Do not put this under an `omcHud` key in `settings.json`.** Claude Code's settings schema rejects unknown keys ("Unrecognized field: omcHud") and the edit fails. The HUD reads `settings.json` `omcHud` first but falls back to `.omc/hud-config.json`, which is the file that works.
+- **Wrapper `~/.claude/statusline-combined.js`** (about 40 lines) is what `statusLine` points to when OMC is installed. It runs `statusline-command.js` and `hud/omc-hud.mjs` in parallel on the same stdin, with a 4 s timeout each, and prints both. If one fails or times out the other still renders. Source below.
+
+Rollback: restore `statusline-command.js.bak-pre-optimize` and `settings.json.bak-pre-optimize`, and delete `.omc/hud-config.json`.
+
+## Set up on another machine (e.g. the Lincoln.Pham laptop)
+
+Back up `~/.claude/settings.json` and any existing `statusline-*.js` first. Edit only the keys below: `settings.json` also holds hooks and plugins. Everything needs Node only, no npm packages.
+
+**A. Without OMC (script only)**
+
+1. Save the script below as `~/.claude/statusline-command.js`.
+2. Merge into `settings.json`:
 
 ```json
 "statusLine": {
@@ -39,15 +73,79 @@ Testing gotcha: piping JSON from Windows PowerShell 5.1 into `node` mangles stdi
 }
 ```
 
-3. Restart Claude Code, or wait for the next status refresh. Spawn any subagent to see a row.
+Without the HUD there is no context bar, because this script no longer prints `% ctx`. Re-add the `ctxDisplay` lines from the 2026-10-28 version if you want it.
 
-Script as of 2026-10-28 (356 lines). The live copy in `~/.claude/` wins if they differ:
+**B. With the OMC HUD (the ACER setup)**
+
+1. Do step A.1, and save the wrapper below as `~/.claude/statusline-combined.js`.
+2. Create `~/.claude/.omc/hud-config.json` as shown above.
+3. Point `statusLine.command` at the wrapper, keeping `subagentStatusLine` as in A:
+
+```json
+"statusLine": {
+  "type": "command",
+  "command": "node C:/Users/<you>/.claude/statusline-combined.js",
+  "refreshInterval": 10
+}
+```
+
+   ACER uses an absolute path here. If `~` is not expanded by the shell on that machine, use the absolute form too.
+4. Restart Claude Code, or wait for the next refresh. Spawn a subagent to confirm the rows.
+
+Wrapper `statusline-combined.js`:
+
+```js
+#!/usr/bin/env node
+// Runs the custom statusline and the OMC HUD on the same stdin payload and prints both.
+// A failure or timeout in one side must never blank the other.
+
+const { spawn } = require('child_process');
+const os = require('os');
+const path = require('path');
+
+const home = os.homedir();
+const SCRIPTS = [
+  path.join(home, '.claude', 'statusline-command.js'),
+  path.join(home, '.claude', 'hud', 'omc-hud.mjs'),
+];
+const TIMEOUT_MS = 4000;
+
+let raw = '';
+process.stdin.on('data', chunk => (raw += chunk));
+process.stdin.on('end', async () => {
+  const outputs = await Promise.all(SCRIPTS.map(run));
+  const text = outputs.map(o => o.replace(/\s+$/, '')).filter(Boolean).join('\n');
+  if (text) process.stdout.write(text + '\n');
+});
+
+function run(script) {
+  return new Promise(resolve => {
+    let out = '';
+    let child;
+    try {
+      child = spawn(process.execPath, [script], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
+    } catch (_) {
+      return resolve('');
+    }
+    const timer = setTimeout(() => { try { child.kill(); } catch (_) {} resolve(out); }, TIMEOUT_MS);
+    child.stdout.on('data', d => (out += d));
+    child.on('error', () => { clearTimeout(timer); resolve(''); });
+    child.on('close', () => { clearTimeout(timer); resolve(out); });
+    child.stdin.on('error', () => {});
+    child.stdin.end(raw);
+  });
+}
+```
+
+`hud/omc-hud.mjs` is generated by `/oh-my-claudecode:omc-setup`, so it does not need copying. Running the wrapper without it just drops the HUD half.
+
+Script as of 2026-11-11 (about 400 lines, includes the git-marks changes). The live copy in `~/.claude/` wins if they differ:
 
 ```js
 #!/usr/bin/env node
 // Claude Code status line — Node.js version (no jq dependency)
 // Wired to both `statusLine` and `subagentStatusLine`; the stdin shape picks the mode.
-//   main:      cwd | git branch | model · effort | context % | session cost · subagent share
+//   main:      cwd | git branch + marks | model · effort | session cost · subagent share
 //   subagents: one row per agent: status name · model · effort · tokens ctx% · branch · ~cost · elapsed · label
 
 const { execFileSync } = require('child_process');
@@ -99,19 +197,13 @@ process.stdin.on('end', () => {
 // --- Main status line ---
 function renderMainLine(input) {
   const cwd = (input.workspace && input.workspace.current_dir) || input.cwd || '';
-  const home = process.env.HOME || process.env.USERPROFILE || '';
-  const displayDir = cwd
-    ? cwd.replace(home, '~').replace(/\\/g, '/') || '?'
-    : '?';
+  const displayDir = shortDir(cwd);
 
-  const branch = (input.worktree && input.worktree.branch) || gitBranch(cwd);
+  const git = gitInfo(cwd);
+  const branch = (input.worktree && input.worktree.branch) || git.branch;
 
   const model = (input.model && input.model.display_name) || '';
   const effort = input.effort && input.effort.level;
-
-  let ctxDisplay = '';
-  const usedPct = input.context_window && input.context_window.used_percentage;
-  if (usedPct != null) ctxDisplay = `${Math.round(100 - usedPct)}% ctx`;
 
   let usage = { main: null, agents: { count: 0 } };
   try { usage = sessionUsage(input); } catch (_) {}
@@ -132,9 +224,8 @@ function renderMainLine(input) {
 
   const parts = [];
   parts.push(`${CYAN}${BOLD}${displayDir}${RESET}`);
-  if (branch) parts.push(`${GREEN}${BOLD} ${branch}${RESET}`);
+  if (branch) parts.push(`${GREEN}${BOLD} ${branch}${RESET}${gitMarks(git)}`);
   if (model) parts.push(`${MAGENTA}${model}${RESET}${effort ? `${DIM} · ${RESET}${BRIGHT_WHITE}${effort}${RESET}` : ''}`);
-  if (ctxDisplay) parts.push(`${YELLOW}${ctxDisplay}${RESET}`);
   if (costDisplay) parts.push(costDisplay);
 
   const sep = `${DIM} | ${RESET}`;
@@ -377,6 +468,58 @@ function gitBranch(cwd) {
       return '';
     }
   }
+}
+
+// Last two path segments; the full path is rarely needed and pushes the useful fields off-screen.
+function shortDir(cwd) {
+  if (!cwd) return '?';
+  const home = (process.env.HOME || process.env.USERPROFILE || '').replace(/\\/g, '/');
+  let p = cwd.replace(/\\/g, '/');
+  if (home && p.startsWith(home)) p = `~${p.slice(home.length)}`;
+  const segs = p.split('/').filter(Boolean);
+  if (segs.length <= 2) return p;
+  return `…/${segs.slice(-2).join('/')}`;
+}
+
+// One `git status` call gives branch, ahead/behind and file counts together.
+function gitInfo(cwd) {
+  const info = { branch: '', staged: 0, modified: 0, untracked: 0, ahead: 0, behind: 0 };
+  if (!cwd) return info;
+  let out;
+  try {
+    out = execFileSync('git', ['-C', cwd, '--no-optional-locks', 'status', '--porcelain', '-b'], {
+      stdio: ['pipe', 'pipe', 'pipe'], encoding: 'utf8', timeout: 3000,
+    });
+  } catch (_) {
+    return info;
+  }
+  for (const line of out.split('\n')) {
+    if (line.startsWith('## ')) {
+      const head = line.slice(3);
+      const name = head.split('...')[0].replace(/^No commits yet on /, '').split(' ')[0];
+      info.branch = name === 'HEAD' ? gitBranch(cwd) : name;
+      const ahead = /ahead (\d+)/.exec(head);
+      const behind = /behind (\d+)/.exec(head);
+      if (ahead) info.ahead = Number(ahead[1]);
+      if (behind) info.behind = Number(behind[1]);
+    } else if (line.startsWith('??')) {
+      info.untracked++;
+    } else if (line.length > 1) {
+      if (line[0] !== ' ') info.staged++;
+      if (line[1] !== ' ') info.modified++;
+    }
+  }
+  return info;
+}
+
+function gitMarks(g) {
+  const marks = [];
+  if (g.staged) marks.push(`${GREEN}+${g.staged}${RESET}`);
+  if (g.modified) marks.push(`${YELLOW}!${g.modified}${RESET}`);
+  if (g.untracked) marks.push(`${DIM}?${g.untracked}${RESET}`);
+  if (g.ahead) marks.push(`${CYAN}⇡${g.ahead}${RESET}`);
+  if (g.behind) marks.push(`${RED}⇣${g.behind}${RESET}`);
+  return marks.length ? ` ${marks.join(' ')}` : '';
 }
 
 function visibleLength(s) {

@@ -181,3 +181,4 @@ memory-vault/.obsidian/workspace-mobile.json
 # Claude agent harness outputs
 agent-reports/
 agent-bundle/
+.claude/CLAUDE.md
