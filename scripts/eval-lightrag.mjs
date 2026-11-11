@@ -16,6 +16,10 @@
 // Saved runs, no LightRAG calls:
 //   --rescore <file|latest>     score a saved run with the current golden set and config
 //   --compare <file|prev>       paired comparison with an earlier run, both scored the same way
+//   --judge [file|latest]       grade the injected answers with an LLM against the source note and show where
+//                               it disagrees with the fact regexes. Needs JUDGE_BASE_URL, JUDGE_API_KEY and
+//                               JUDGE_MODEL (a model other than the answerer) in the shell. Written to
+//                               <runs>/judge/, the run file is untouched.
 //
 // Exits 1 when the golden set is invalid or out of date with the vault, a vault note is missing,
 // failed or stale in LightRAG, or LightRAG errors instead of answering. Quality numbers are
@@ -26,12 +30,15 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSy
 import { basename, join, relative, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { md5, readIndexSnapshot, UNPREDICTABLE_HASH } from './lightrag-doc-status.mjs';
+import { JUDGE_PROMPT_VERSION, judgeAnswers, judgeConfigFromEnv } from './lightrag-eval-judge.mjs';
 
 const PROJECT_ROOT = join(fileURLToPath(import.meta.url), '..', '..');
 const VAULT_DIR = join(PROJECT_ROOT, 'memory-vault', '20-memory');
 const GOLDEN_FILE = join(PROJECT_ROOT, 'scripts', 'lightrag-eval-golden.json');
 const RECALL_LOG = join(PROJECT_ROOT, '.claude', '.state', 'lightrag-recall-log.jsonl');
 const RUNS_DIR = join(PROJECT_ROOT, '.claude', '.state', 'lightrag-eval-runs');
+// A subdirectory, because listRuns() treats every top-level *.json as a run.
+const JUDGE_DIR = join(RUNS_DIR, 'judge');
 const RECALL_CONFIG = JSON.parse(
   readFileSync(join(PROJECT_ROOT, '.claude', 'hooks', 'lightrag-recall-config.json'), 'utf8')
 );
@@ -663,6 +670,93 @@ function loadRun(ref, exclude) {
   return { file, run: JSON.parse(readFileSync(file, 'utf8')) };
 }
 
+const verdictKey = (question, rep) => `${question}\n${rep}`;
+
+// A bare --judge means the latest run.
+function runRef(name) {
+  const i = args.indexOf(name);
+  if (i < 0) return null;
+  const next = args[i + 1];
+  return next && !next.startsWith('--') ? next : 'latest';
+}
+
+function printAgreement(scored, results) {
+  const byKey = new Map(results.map(r => [r.key, r]));
+  const judged = scored.filter(s => byKey.get(verdictKey(s.question, s.rep))?.verdict);
+  const verdictOf = s => byKey.get(verdictKey(s.question, s.rep));
+  const count = v => judged.filter(s => verdictOf(s).verdict === v).length;
+  const errors = results.filter(r => r.error).length;
+  console.log('\n=== Judge vs fact regexes ===');
+  console.log(
+    `Judged ${judged.length}: correct ${count('correct')}, partial ${count('partial')}, incorrect ${count('incorrect')}${errors ? `, ${errors} judge errors (not counted)` : ''}`
+  );
+  const both = judged.filter(s => s.facts && verdictOf(s).verdict === 'correct');
+  const neither = judged.filter(s => !s.facts && verdictOf(s).verdict !== 'correct');
+  const regexOnly = judged.filter(s => s.facts && verdictOf(s).verdict !== 'correct');
+  const judgeOnly = judged.filter(s => !s.facts && verdictOf(s).verdict === 'correct');
+  console.log(`  both pass ${both.length}, both fail ${neither.length}, regex pass / judge not correct ${regexOnly.length}, regex fail / judge correct ${judgeOnly.length}`);
+  for (const [label, list] of [
+    ['regex pass, judge not correct (regex too lenient, or the judge is strict)', regexOnly],
+    ['regex fail, judge correct (fact pattern too strict, or the judge is lenient)', judgeOnly],
+  ]) {
+    if (!list.length) continue;
+    console.log(`\n  ${label}:`);
+    for (const s of list.slice(0, 12)) {
+      console.log(`    ${rowLabel(s)}\n      ${verdictOf(s).verdict}: ${verdictOf(s).reason}`);
+    }
+    if (list.length > 12) console.log(`    ... and ${list.length - 12} more in the judge file`);
+  }
+}
+
+async function judgeRun(golden, vault) {
+  const { file, run } = loadRun(runRef('--judge'));
+  const scored = scoreRun(run, golden, settings);
+  console.log(`\nRun ${basename(file)}: ${run.rows.length} answers, mode=${run.settings.mode}`);
+
+  const cfg = judgeConfigFromEnv();
+  const items = scored
+    .filter(s => s.note && s.ok && s.injectable && vault.has(s.note))
+    .map(s => ({
+      key: verdictKey(s.question, s.rep),
+      question: s.question,
+      rep: s.rep,
+      reference: vault.get(s.note),
+      answer: s.answer.slice(0, settings.maxInjectChars),
+    }));
+  console.log(`Judging ${items.length} injected answers with ${cfg.model} (endpoint host hidden)`);
+  const out = await judgeAnswers(items, cfg, (item, r, n) =>
+    console.log(
+      `  [${String(n).padStart(String(items.length).length)}/${items.length}] ${(r.verdict ?? 'ERR').padEnd(9)} ${item.question.slice(0, 70)}${r.error ? `  ${r.error}` : ''}`
+    )
+  );
+  if (out.aborted) {
+    console.log(`\nStopped: the judge endpoint keeps failing (${out.aborted}). Nothing was saved.`);
+    return true;
+  }
+  mkdirSync(JUDGE_DIR, { recursive: true });
+  const slug = cfg.model.replace(/[^a-zA-Z0-9.-]/g, '_');
+  const judgeFile = join(JUDGE_DIR, `${run.runId}__${slug}__${JUDGE_PROMPT_VERSION}.json`);
+  writeFileSync(
+    judgeFile,
+    JSON.stringify(
+      {
+        schema: 1,
+        runId: run.runId,
+        goldenFingerprint: run.goldenFingerprint,
+        model: cfg.model,
+        promptVersion: JUDGE_PROMPT_VERSION,
+        judgedAt: new Date().toISOString(),
+        results: out.results,
+      },
+      null,
+      1
+    )
+  );
+  printAgreement(scored, out.results);
+  console.log(`\nSaved ${relative(PROJECT_ROOT, judgeFile)}`);
+  return false;
+}
+
 function gitCommit() {
   try {
     const run = a => execFileSync('git', a, { cwd: PROJECT_ROOT, encoding: 'utf8' }).trim();
@@ -771,6 +865,8 @@ async function main() {
     }
     return failed;
   }
+
+  if (flag('--judge')) return (await judgeRun(golden, vault)) || failed;
 
   const snapshot = readIndexSnapshot(WORKING_DIR);
   if (flag('--offline')) {
