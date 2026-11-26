@@ -53,13 +53,6 @@ export function resolveBase(repoRoot: string, sha: string, base: string | undefi
   throw new Error(`base commit not found: ${requested}`);
 }
 
-// A shallow clone keeps the parent line in the commit object without the parent itself, so sha^ fails to resolve
-// there exactly as it does for a root commit. Only the header is read: a message line may also start with "parent ".
-export function isRootCommit(repoRoot: string, sha: string): boolean {
-  const header = git(repoRoot, ['cat-file', 'commit', sha]).split('\n\n', 1)[0];
-  return !/^parent /m.test(header);
-}
-
 export function fenceUntrusted(label: string, text: string): string {
   const id = randomBytes(FENCE_ID_BYTES).toString('hex');
   return `<<<UNTRUSTED-DATA id=${id} label=${label}>>>\n${text}\n<<<END-UNTRUSTED-DATA id=${id}>>>`;

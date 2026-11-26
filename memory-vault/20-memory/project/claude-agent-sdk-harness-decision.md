@@ -3,7 +3,7 @@ name: claude-agent-sdk-harness-decision
 description: "2026-10-23 user approved all phases (P0-P6) of a Claude Agent SDK harness + read-only CI agents plan, authenticated with a Claude Code subscription token; CI phases still gated on external decisions D1-D3"
 type: project
 tags: [memory, project, ai-agents, ci]
-last_verified: 2026-10-24
+last_verified: 2026-11-26
 ---
 
 On 2026-10-23 the user approved all phases (P0-P6) of the plan in `docs/technical-research/claude-agent-sdk-harness.research.html` (companion: `ai-agent-harness-options.research.html`, cited there as [P]). Both files were exported uncommitted; the repo is public and both catalogue redaction gaps, so review before pushing. No implementation had started at approval time.
@@ -181,6 +181,7 @@ Plan in one line: a small harness layer in a nested package `scripts/agents/` (S
     - Optional hardening: a GitHub Environment restricted to `main` for the token (stronger than the `if:` guard against another workflow).
     - If the repo goes private, `deliver` needs `contents: read` for its sparse checkout.
   - This working tree is the one that passed. Any later change to the reviewer code needs another eval. A golden-label change only needs an offline rescore.
+- **P4 removed 2026-11-26 at the user's request.** `scripts/agents/mirror-parity/`, `agent-mirror-parity.yml`, the `deliver.ts` registry entry, the parity-only limits, `isRootCommit()`, the Slack `verbatim` field and the `agent:mirror-parity` script are gone. The shared harness modules extracted in that commit (`caps.ts`, `git.ts`, `markdown.ts`, `slack-blocks.ts`) stay because the convention reviewer imports them. The record below is historical.
 - **P4 built 2026-10-24 (uncommitted at time of writing)**: the Mirror-Parity Checker, via `/implement`, then `/code-simplifier` (6 small cleanups, behaviour unchanged), `devops-cicd-specialist` (APPROVED, 0 warnings) and `qa-code-reviewer` (APPROVED WITH COMMENTS, 4 warnings, all handled below).
   - **User decisions that override the report's §6.3 table:**
     - Destination is Slack in the same channel, reusing `SLACK_WEBHOOK_URL`, not a commit comment. The `deliver` job keeps `permissions: {}`.
