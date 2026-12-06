@@ -182,3 +182,6 @@ memory-vault/.obsidian/workspace-mobile.json
 agent-reports/
 agent-bundle/
 .claude/CLAUDE.md
+
+# oh-my-claudecode session state written when OMC runs from Guideline/
+Guideline/.omc/
