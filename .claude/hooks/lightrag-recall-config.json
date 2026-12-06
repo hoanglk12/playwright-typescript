@@ -4,5 +4,6 @@
   "timeoutMs": 9000,
   "minChars": 80,
   "maxInjectChars": 1500,
-  "noInfoPattern": "^(i (do not|don['’]?t) have|i['’]?m sorry|could you (please )?clarify|no information|there is no|unable to|cannot provide|(the )?provided context does not (contain|include|mention|provide)|(based on|in) the provided context, there is no|i have (reviewed|checked|searched) the provided context[^.]{0,40}\\bbut there is no)"
+  "user_prompt": "Answer in at most 4 sentences. Do not add a References section.",
+  "noInfoPattern": "^(i (do not|don['’]?t) have|i['’]?m sorry|could you (please )?clarify|no information|there is no|unable to|cannot provide|(the )?(provided )?context does not (contain|include|mention|provide)|(based on|in) the provided context, there is no|i have (reviewed|checked|searched) the provided context[^.]{0,40}\\bbut there is no)"
 }

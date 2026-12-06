@@ -1,9 +1,9 @@
 ---
 name: lightrag-eval
-description: "How to measure LightRAG recall quality (npm run eval:lightrag: golden set, index freshness, saved runs with rescore/compare/diagnose) and real-world recall (npm run eval:lightrag:recall); 2026-12-06 baseline: 85% of answers correct but only 22% delivered inside the 9s recall budget, with the answer LLM as the main cost"
+description: "How to measure LightRAG recall quality (npm run eval:lightrag: golden set, index freshness, saved runs with rescore/compare/diagnose) and real-world recall (npm run eval:lightrag:recall); 2026-12-06 baseline: 85% of answers correct but only 22% delivered inside the 9s recall budget, with the answer LLM as the main cost; 2026-12-07 latency round: a 4-sentence answer cap kept, context knobs (chunk_top_k, top_k, max_total_tokens) gave no reliable gain; compare knobs with paired interleaved queries, not back-to-back full runs"
 type: project
 tags: [memory, project, lightrag]
-last_verified: 2026-12-06
+last_verified: 2026-12-07
 ---
 
 ## Tools (added 2026-09-28, extended 2026-10-06)
@@ -47,6 +47,14 @@ last_verified: 2026-12-06
 ## Findings
 
 - **2026-12-06: `noInfoPattern` let most refusals through.** gpt-4.1-mini usually opens a refusal with "The provided context does not contain…", "Based on the provided context, there is no…" or "I have reviewed the provided context, but there is no…". The hook injected those as memory, and the eval scored them as answers. The pattern in `lightrag-recall-config.json` (and the fallback copy in `user-prompt-submit.js`) now also matches those openers, the curly apostrophe, "I'm sorry" and "Could you please clarify". `--rescore` on the saved baseline: declines went from 6/18 to 15/18, and no answerable answer was newly filtered. Validate any future pattern change the same way, because rescoring is free. This skipped the week-of-recall-output tuning rule below, because it is a filter fix rather than a latency or retrieval change. Because of it, `injected` and `no_info` rates in `eval:lightrag:recall` are not comparable across 2026-12-06.
+- **2026-12-06/07 latency round: the answer cap stays, context knobs don't help.** The recall config now sends `user_prompt: "Answer in at most 4 sentences. Do not add a References section."` (hook body, fallback and eval all read it). On the full set against a same-hour baseline (`15-28-48` -> `15-44-13`), median answer length went from 1,602 to 841 chars, the answer-LLM phase p90 from 8.8s to 6.4s, facts 59 -> 58 and declines 8/9 -> 8/9. Delivered went 32 -> 37 of 69, but McNemar p=0.46, so it counts as smaller, cleaner injected text, not a proven delivery gain. `noInfoPattern` also gained `(the )?(provided )?context does not`, the opener the capped model uses when it declines. Nothing else beat noise:
+  - `include_references: false` doesn't change the answer prompt (checked with `only_need_prompt`).
+  - `max_total_tokens` cuts document chunks first (0 chunks at 12k tokens), so facts would go.
+  - `top_k=20` and `chunk_top_k` 8 or 5 shrink the ~30k-token prompt (chunks are ~65k of its ~120k chars) but saved nothing reliable. `chunk_top_k: 5` looked 1.4s faster on 22 paired questions, then measured -122ms (faster in 20/39, p=1.0) on 39, and lost 3 facts across runs.
+  - What's left of a query is roughly fixed: keyword LLM ~1.3-2.6s, embedding ~1.5s and a ~4s answer step, with the provider swinging by several seconds between runs. The remaining lever is the 9s budget (the morning curve gave 39% at 12s and 52% at 15s), or `naive`/`mix` mode, which changes retrieval and needs its own run.
+  - **Method:** comparing full runs done one after another is unreliable: the same settings delivered 22% in the morning and 46% in the evening. Compare knobs by sending both variants per question back to back, each with its own zero-width nonce, and use the sign test on the paired ms difference. Pre-check prompt size with `only_need_prompt` (free). Save results per answer as they arrive, because ShopAIKey embedding timeouts (60s worker limit) stalled one paired run for 15 minutes.
+  - This skipped the week-of-recall-output rule below. Compare `eval:lightrag:recall` from 2026-12-07 on separately.
+- **2026-12-06: the vault sync re-indexed one note after every turn.** `gra-3859-argon-html-export-gotchas.md` contains `&amp;`/`&AMP;`. LightRAG stores the entity-decoded text, so it is 9 chars shorter than the file, and a note matching `UNPREDICTABLE_HASH` falls back to the length check, which allowed only ±2. `sync-vault-to-lightrag.mjs` now allows extra shrink up to the total length of the entity and control-char matches. Each re-index had also competed with any eval run in progress.
 
 - **The bottleneck is speed, not knowledge.** Hybrid mode makes two AI calls per query, and that alone lands near the 9s limit.
 - **Repeated queries come from LightRAG's LLM cache.** An exact repeat took about 2s instead of about 10s, and a trailing space still counted as a repeat. The eval appends a unique run of zero-width characters to each question, or a second run would look five times faster than real recall. It used to append a visible `(eval <runId>)`, which put the word "eval" into keyword extraction and the query embedding. Every run also adds entries to that cache.

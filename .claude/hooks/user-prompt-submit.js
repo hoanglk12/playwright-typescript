@@ -20,8 +20,9 @@ try {
     timeoutMs: 9000,
     minChars: 80,
     maxInjectChars: 1500,
+    user_prompt: 'Answer in at most 4 sentences. Do not add a References section.',
     noInfoPattern:
-      "^(i (do not|don['’]?t) have|i['’]?m sorry|could you (please )?clarify|no information|there is no|unable to|cannot provide|(the )?provided context does not (contain|include|mention|provide)|(based on|in) the provided context, there is no|i have (reviewed|checked|searched) the provided context[^.]{0,40}\\bbut there is no)",
+      "^(i (do not|don['’]?t) have|i['’]?m sorry|could you (please )?clarify|no information|there is no|unable to|cannot provide|(the )?(provided )?context does not (contain|include|mention|provide)|(based on|in) the provided context, there is no|i have (reviewed|checked|searched) the provided context[^.]{0,40}\\bbut there is no)",
   };
 }
 const RECALL_LOG = path.join(__dirname, '..', '.state', 'lightrag-recall-log.jsonl');
@@ -40,7 +41,13 @@ async function queryLightRAG(prompt) {
     const res = await fetch('http://localhost:9621/query', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ query: prompt, mode: RECALL.mode, enable_rerank: RECALL.enable_rerank }),
+      body: JSON.stringify({
+        query: prompt,
+        mode: RECALL.mode,
+        enable_rerank: RECALL.enable_rerank,
+        // Most answers ran past maxInjectChars and were cut anyway; the cap halves them.
+        ...(RECALL.user_prompt && { user_prompt: RECALL.user_prompt }),
+      }),
       signal: controller.signal,
     });
     if (!res.ok) return { outcome: `http_${res.status}`, ms: Date.now() - started, text: null };

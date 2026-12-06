@@ -72,6 +72,7 @@ const settings = {
   mode: option('--mode', RECALL_CONFIG.mode),
   timeoutMs: Number(option('--timeout', RECALL_CONFIG.timeoutMs)),
   enable_rerank: RECALL_CONFIG.enable_rerank,
+  user_prompt: RECALL_CONFIG.user_prompt,
   maxInjectChars: RECALL_CONFIG.maxInjectChars ?? 1500,
   minChars: RECALL_CONFIG.minChars,
   noInfoPattern: RECALL_CONFIG.noInfoPattern,
@@ -298,6 +299,7 @@ async function ask(g, rep, diagnose) {
     query: g.question + nonce(),
     mode: settings.mode,
     enable_rerank: settings.enable_rerank,
+    ...(settings.user_prompt && { user_prompt: settings.user_prompt }),
     ...settings.params,
   };
   const q = await post('/query', body);
@@ -583,7 +585,7 @@ function compareRuns(baseFile, baseRun, curRun, golden, sc) {
   const cur = scoreRun(curRun, golden, sc);
   console.log(`\n=== Compared with ${basename(baseFile)} ===`);
   const diffs = [];
-  for (const key of ['mode', 'enable_rerank']) {
+  for (const key of ['mode', 'enable_rerank', 'user_prompt']) {
     if (baseRun.settings[key] !== curRun.settings[key])
       diffs.push(`${key} ${baseRun.settings[key]} -> ${curRun.settings[key]}`);
   }
