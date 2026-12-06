@@ -4,7 +4,7 @@ description: Technical debt audit status — ALL phases complete as of 2026-06-1
 type: project
 tags: [memory, project]
 source_session: 3fef18ff-9217-40d8-b62d-b17831c64499
-last_verified: 2026-06-13
+last_verified: 2026-12-06
 ---
 
 Technical debt audit run via `/tech-debt` produced `TECH_DEBT_REPORT.md` (originally grade C, 2026-06-07; now grade A). All 17 DEBT items across all 4 phases are resolved. No open items remain.
@@ -50,6 +50,7 @@ Technical debt audit run via `/tech-debt` produced `TECH_DEBT_REPORT.md` (origin
 ## Residual (not a DEBT item — watch list)
 
 - **`@lhci/cli` transitive advisories** (5 vulns: `tmp` high, `uuid`/`brace-expansion` moderate, 2 low): deferred until upstream `@lhci/cli@0.16.x` releases. No production runtime exposure.
+- **2026-12-06 update — the CI Security Gate had been red since 2026-11-07.** `npm run audit:ci` (`--audit-level=critical`) failed on a new critical `cross-spawn` advisory set (Windows batch-file command/argument injection; 7.0.0–7.1.0 vulnerable). Fixed in `20485f3` by a lockfile-only bump to 7.1.2 (all dependents accept `^7`); gate green again. Checked before bumping: old vs new passed identical argv for the shapes our npm scripts use, and 7.0.6 split `a&b` at the `&` where 7.1.2 did not. The audit now shows 40 findings (31 high, 0 critical), mostly the `basic-ftp → get-uri → pac-proxy-agent` chain under `@percy/cli` and `@lhci/cli`; `npm audit fix --force` would move to `@lhci/cli@0.16.1` (breaking). The gate ignores highs, so these don't block CI. The 5-vuln count above is stale.
 - **TypeScript 6.x**: held on 5.x until ecosystem stabilises (expected Q3–Q4 2026). Run `/research typescript 5 to 6 migration` before bumping.
 
 ## How to apply
