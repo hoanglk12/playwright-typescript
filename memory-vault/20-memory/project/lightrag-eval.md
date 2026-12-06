@@ -1,9 +1,9 @@
 ---
 name: lightrag-eval
-description: "How to measure LightRAG recall quality (npm run eval:lightrag: golden set, index freshness, saved runs with rescore/compare/diagnose) and real-world recall (npm run eval:lightrag:recall); 2026-09-28 baseline: 48/50 answers correct but only 54% delivered inside the 9s recall budget"
+description: "How to measure LightRAG recall quality (npm run eval:lightrag: golden set, index freshness, saved runs with rescore/compare/diagnose) and real-world recall (npm run eval:lightrag:recall); 2026-12-06 baseline: 85% of answers correct but only 22% delivered inside the 9s recall budget, with the answer LLM as the main cost"
 type: project
 tags: [memory, project, lightrag]
-last_verified: 2026-10-26
+last_verified: 2026-12-06
 ---
 
 ## Tools (added 2026-09-28, extended 2026-10-06)
@@ -35,7 +35,18 @@ last_verified: 2026-10-26
 - An earlier 12-question run on 2026-09-27 delivered only 2/10, with a median of 9.8s. Latency swings with ShopAIKey load, so compare runs made close together, or repeat them.
 - This baseline predates the 2026-10-06 changes (truncation-aware scoring, task-style and near-miss questions, fixed fact patterns), so new runs are not directly comparable with it.
 
+## Baseline, 2026-12-06 (hybrid, 9000ms, 78 questions x 2, gpt-4.1-mini)
+
+- Saved run: `2026-12-06T10-36-35-hybrid`, the first run comparable with later ones (it postdates the 2026-10-06 scoring changes).
+- Expected note retrieved: 131/133 (98%). Answer contains the key facts: 113/133 (85%, CI 75-92%).
+- **Delivered by recall: 30/138 (22%, CI 14-33%).** Answered within 9s: 27%. Median 12.6s, p90 37s. Budgets of 12s, 15s and 20s would have delivered 39%, 52% and 60%.
+- Server phases (p50 / p90): answer LLM 5.4s / 11.1s, keyword LLM 1.4s / 2.2s, embedding 1.5s / 2.2s, retrieval 0.14s / 0.31s. The answer LLM is the cost to cut.
+- Declined unanswerable questions: 15/18 after the `noInfoPattern` fix below (6/18 as first scored). One real hallucination: the infrastructure-workspace question was answered with the Bitbucket `Accentgr` workspace.
+- Run only once the pipeline is idle and a probe query answers in about 15s. The same morning, ShopAIKey embedding timeouts and an indexing job in progress made 5 of the first 6 queries fail. A branch switch also makes the vault sync re-index every note that differs between branches.
+
 ## Findings
+
+- **2026-12-06: `noInfoPattern` let most refusals through.** gpt-4.1-mini usually opens a refusal with "The provided context does not contain…", "Based on the provided context, there is no…" or "I have reviewed the provided context, but there is no…". The hook injected those as memory, and the eval scored them as answers. The pattern in `lightrag-recall-config.json` (and the fallback copy in `user-prompt-submit.js`) now also matches those openers, the curly apostrophe, "I'm sorry" and "Could you please clarify". `--rescore` on the saved baseline: declines went from 6/18 to 15/18, and no answerable answer was newly filtered. Validate any future pattern change the same way, because rescoring is free. This skipped the week-of-recall-output tuning rule below, because it is a filter fix rather than a latency or retrieval change. Because of it, `injected` and `no_info` rates in `eval:lightrag:recall` are not comparable across 2026-12-06.
 
 - **The bottleneck is speed, not knowledge.** Hybrid mode makes two AI calls per query, and that alone lands near the 9s limit.
 - **Repeated queries come from LightRAG's LLM cache.** An exact repeat took about 2s instead of about 10s, and a trailing space still counted as a repeat. The eval appends a unique run of zero-width characters to each question, or a second run would look five times faster than real recall. It used to append a visible `(eval <runId>)`, which put the word "eval" into keyword extraction and the query embedding. Every run also adds entries to that cache.
@@ -50,7 +61,7 @@ last_verified: 2026-10-26
   - **One test run queried it.** Only the E2E-AUTH-009 orchestrator run on 22 Oct called LightRAG. The query took 35s and the answer said it had nothing on that ID; a brand-new test ID can't have a note yet. The general sign-in gotchas it returned never reached the architect's handoff.
   - **Two runs skipped it.** The E2E-REV-002 and INT-001 orchestrator runs on 16 Oct never called LightRAG, even though the check is mandatory.
   - **Recall injections were mostly filler.** Of the 12 recall injections from 2 to 24 Oct, 2 were useful, 1 partly relevant, 1 wrong and 8 filler ("Could you please clarify…") added to prompts like "yes, commit it".
-  - **The filter has gaps.** `noInfoPattern` misses the curly apostrophe in "don’t", "I'm sorry", "Could you please clarify" and "Based on the provided context, there is no".
+  - **The filter has gaps.** `noInfoPattern` misses the curly apostrophe in "don’t", "I'm sorry", "Could you please clarify" and "Based on the provided context, there is no". Fixed 2026-12-06 (see below).
   - **The eval doesn't answer this.** The golden-set eval measures answers to well-formed questions, not whether real prompts get useful recall.
 
 - **2026-10-26: recall still times out after the server restart, so a restart isn't the fix.** The LLM had been moved to the Claude endpoint, which rejects LightRAG's `json_object` keyword-extraction call (HTTP 400), so `.lightrag.env` went back to ShopAIKey `gpt-4.1-mini`. The 9621 server was restarted at 17:09, and `/health` confirmed that config. All 6 recalls that queried it over the next 3.3 hours still timed out at 9s. One real question measured 11.2s for the full answer and 4.9s for `only_need_context`. The cause is latency against the 9s budget, not configuration. `lightrag-recall-config.json` was left unchanged, per the tuning rule below.

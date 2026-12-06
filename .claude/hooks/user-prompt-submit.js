@@ -20,7 +20,8 @@ try {
     timeoutMs: 9000,
     minChars: 80,
     maxInjectChars: 1500,
-    noInfoPattern: "^(i (do not|don'?t) have|no information|there is no|unable to|cannot provide)",
+    noInfoPattern:
+      "^(i (do not|don['’]?t) have|i['’]?m sorry|could you (please )?clarify|no information|there is no|unable to|cannot provide|(the )?provided context does not (contain|include|mention|provide)|(based on|in) the provided context, there is no|i have (reviewed|checked|searched) the provided context[^.]{0,40}\\bbut there is no)",
   };
 }
 const RECALL_LOG = path.join(__dirname, '..', '.state', 'lightrag-recall-log.jsonl');
