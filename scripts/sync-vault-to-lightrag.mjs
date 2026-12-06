@@ -135,9 +135,16 @@ async function main() {
     if (saved?.hash && saved.updatedAt === doc.updated_at && !UNPREDICTABLE_HASH.test(file.content)) {
       return md5(file.content.trim()) !== saved.hash;
     }
-    // LightRAG strips 1–2 chars (trailing newline/CRLF) when storing, so without a hash a length
-    // within 2 chars counts as unchanged.
-    return Math.abs(doc.content_length - file.contentLength) > 2;
+    // LightRAG strips 1–2 chars (trailing newline/CRLF) when storing, and decodes HTML entities
+    // (&amp; -> &) and drops control chars, so without a hash the stored text may be shorter by
+    // that much. Without that allowance, gra-3859-argon-html-export-gotchas.md re-indexed after
+    // every turn.
+    const sanitizeShrink = (file.content.match(new RegExp(UNPREDICTABLE_HASH.source, 'gi')) ?? []).reduce(
+      (n, m) => n + m.length,
+      0
+    );
+    const shrink = file.contentLength - doc.content_length;
+    return shrink < -2 || shrink > 2 + sanitizeShrink;
   }
 
   // Walk vault files
